@@ -1,4 +1,4 @@
-import type { RuleAction, RuleRow } from '../../shared/types'
+import type { RuleAction, RuleRow } from '../../shared/types/domain'
 
 /** Loop protection (spec §6.8): directed graph of rule->rule edges; reject cycles at save/enable. */
 

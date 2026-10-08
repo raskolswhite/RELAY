@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog'
 import { Button } from '../../components/ui/button'
-import { useAppStore } from '../../store/appStore'
+import { useAppStore } from '../../stores/app.store'
 
 const STEPS = [
   {

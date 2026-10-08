@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Card, CardContent, CardFooter, CardHeader } from "@renderer/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader } from "./ui/card"
 import { CloudUpload, FileCode2, X } from "lucide-react"
 
 /**

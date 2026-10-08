@@ -1,12 +1,12 @@
 import { app, BrowserWindow, nativeTheme, Notification } from 'electron'
 import path from 'node:path'
-import { APP_ID, APP_NAME, IMPORTS_DIR } from '../shared/constants'
-import { getDatabase, closeDatabase } from './db/database'
-import { RuleRepository, OwnedProcessRepository, ActivityRepository, ImportedFileRepository, SettingsRepository } from './db/repositories'
-import { Engine } from './engine/engine'
-import { ImportExportService } from './import/importer'
-import { registerIpcHandlers } from './ipc/handlers'
-import { createTray, setTrayState, destroyTray } from './system/tray'
+import { APP_ID, APP_NAME, IMPORTS_DIR } from '../shared/constants/app'
+import { getDatabase, closeDatabase } from './services/database.service'
+import { RuleRepository, OwnedProcessRepository, ActivityRepository, ImportedFileRepository, SettingsRepository } from './services/repositories.service'
+import { Engine } from './services/engine.service'
+import { ImportExportService } from './services/import-export.service'
+import { registerAllIpcHandlers } from './ipc'
+import { createTray, setTrayState, destroyTray } from './services/tray.service'
 
 let mainWindow: BrowserWindow | null = null
 let engine: Engine | null = null
@@ -141,7 +141,7 @@ async function bootstrap(): Promise<void> {
     }
   })
 
-  registerIpcHandlers({
+  registerAllIpcHandlers({
     rules: repos.rules,
     owned: repos.owned,
     activity: repos.activity,

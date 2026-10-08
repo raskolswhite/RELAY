@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import path from 'node:path'
 import { app } from 'electron'
-import { DB_FILE } from '../../shared/constants'
+import { DB_FILE } from '../../shared/constants/app'
 
 let db: Database.Database | null = null
 

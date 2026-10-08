@@ -1,9 +1,9 @@
-import type { RuleRow } from '../../shared/types'
-import { ProcessWatcher } from './watcher'
-import { RuleRunner } from './runner'
-import { isTimeDue } from './time-scheduler'
-import { detectCycle } from './loop-guard'
-import type { ActivityRepository, OwnedProcessRepository, RuleRepository, SettingsRepository } from '../db/repositories'
+import type { RuleRow } from '../../shared/types/domain'
+import { ProcessWatcher } from './watcher.service'
+import { RuleRunner } from './runner.service'
+import { isTimeDue } from '../utils/time-scheduler'
+import { detectCycle } from '../utils/loop-guard'
+import type { ActivityRepository, OwnedProcessRepository, RuleRepository, SettingsRepository } from './repositories.service'
 
 export interface EngineDeps {
   rules: RuleRepository
@@ -44,7 +44,7 @@ export class Engine {
       onRuleFired: (ruleId, ruleName, message) => deps.onRuleFired(ruleId, ruleName, message),
       onRuleFailed: (ruleId, ruleName, message, fix) => deps.onRuleFailed(ruleId, ruleName, message, fix)
     })
-    this.watcher.on((kind, exeName) => void this.onProcessEvent(kind, exeName))
+    this.watcher.on((kind: 'open' | 'close', exeName: string) => void this.onProcessEvent(kind, exeName))
   }
 
   /** Startup recovery (spec §6.2). */

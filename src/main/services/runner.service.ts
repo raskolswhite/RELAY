@@ -1,6 +1,6 @@
-import type { RuleRow, RuleAction, CloseAppAction, StartAppAction } from '../../shared/types'
-import type { ProcessWatcher, SnapshotProcess } from './watcher'
-import type { ActivityRepository, OwnedProcessRepository, RuleRepository } from '../db/repositories'
+import type { RuleRow, RuleAction, CloseAppAction, StartAppAction } from '../../shared/types/domain'
+import type { ProcessWatcher, SnapshotProcess } from './watcher.service'
+import type { ActivityRepository, OwnedProcessRepository, RuleRepository } from './repositories.service'
 import {
   executeCloseApp,
   executeNotify,
@@ -8,7 +8,7 @@ import {
   executeStartApp,
   executeWait,
   type ActionContext
-} from './actions'
+} from './actions.service'
 
 export interface RunnerDeps {
   rules: RuleRepository

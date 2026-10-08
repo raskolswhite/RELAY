@@ -8,14 +8,14 @@ import { Switch } from '../../components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { Checkbox } from '../../components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog'
-import { Alert27 } from '../../components/alert-27'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
-import { AppPickerDialog } from './AppPickerDialog'
+import { AlertInfo } from '../../components/alert-info'
+import { Breadcrumbs } from '../../components/breadcrumbs'
+import { AppPickerDialog } from './app-picker-dialog'
 import { ScheduleDate } from '../../components/schedule-date'
-import { ButtonGroup10 } from '../../components/button-group-10'
+import { BuilderFooter } from '../../components/builder-footer'
 import { Plus, Trash2, FolderOpen } from 'lucide-react'
-import { RuleSchema } from '../../../../shared/schema'
-import type { RuleAction, RuleTrigger } from '../../../../shared/types'
+import { RuleSchema } from '../../../shared/ipc/schemas'
+import type { RuleAction, RuleTrigger } from '../../../shared/types/domain'
 import { useToast } from '../../hooks/use-toast'
 
 interface BuilderState {
@@ -262,7 +262,7 @@ export function RuleBuilder(): JSX.Element {
             />
           )}
           {isAppTrigger && state.trigger.type !== 'time' && !state.trigger.exeName && (
-            <Alert27 title="Pick an app" description="Choose which app this rule watches. Only .exe files can be watched." />
+            <AlertInfo title="Pick an app" description="Choose which app this rule watches. Only .exe files can be watched." />
           )}
         </CardContent>
       </Card>
@@ -366,11 +366,11 @@ export function RuleBuilder(): JSX.Element {
       )}
 
       {errors.length > 0 && (
-        <Alert27 title="Fix these before saving" description={errors.join(' • ')} variant="destructive" />
+        <AlertInfo title="Fix these before saving" description={errors.join(' • ')} variant="destructive" />
       )}
 
       <div className="mt-6">
-        <ButtonGroup10
+        <BuilderFooter
           onCancel={() => navigate('/rules')}
           onSave={() => void save(false)}
           onSaveAndEnable={() => void save(true)}

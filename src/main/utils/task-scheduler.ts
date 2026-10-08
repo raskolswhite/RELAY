@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
-import type { RuleAction, RuleTrigger } from '../../shared/types'
-import type { ImportSummary } from '../../shared/types'
+import type { RuleAction, RuleTrigger } from '../../shared/types/domain'
+import type { ImportSummary } from '../../shared/types/domain'
 
 /** Task Scheduler XML import (spec §9). */
 

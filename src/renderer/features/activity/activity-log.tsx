@@ -3,10 +3,10 @@ import { Card, CardContent } from '../../components/ui/card'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
+import { Breadcrumbs } from '../../components/breadcrumbs'
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react'
 import { useToast } from '../../hooks/use-toast'
-import type { ActivityEntry, RuleRow } from '../../../../shared/types'
+import type { ActivityEntry, RuleRow } from '../../../shared/types/domain'
 
 const PAGE_SIZE = 50
 

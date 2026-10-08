@@ -1,14 +1,14 @@
-import { Alert, AlertTitle, AlertDescription } from '@renderer/components/base-ui/alert'
+import { Alert, AlertTitle, AlertDescription } from './ui/alert'
 import { AlertCircle } from 'lucide-react'
 
-interface Alert30Props {
+interface AlertErrorProps {
   title?: string
   description: string
   className?: string
 }
 
 /** Error alert (registry alert-30, adapted per spec §10.2). */
-function Alert30({ title = 'Something went wrong', description, className }: Alert30Props): React.ReactElement {
+function AlertError({ title = 'Something went wrong', description, className }: AlertErrorProps): React.ReactElement {
   return (
     <Alert className={`bg-destructive dark:bg-destructive/80 border-none text-white ${className ?? ''}`} role="alert">
       <AlertCircle className="size-4" />
@@ -18,5 +18,5 @@ function Alert30({ title = 'Something went wrong', description, className }: Ale
   )
 }
 
-export default Alert30
-export { Alert30 }
+export default AlertError
+export { AlertError }

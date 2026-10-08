@@ -1,7 +1,7 @@
 import { spawn, ChildProcess } from 'node:child_process'
-import type { CloseAppAction, NotifyAction, RunCommandAction, RuleAction, StartAppAction, WaitAction } from '../../shared/types'
-import type { ProcessWatcher } from './watcher'
-import type { OwnedProcessRepository } from '../db/repositories'
+import type { CloseAppAction, NotifyAction, RunCommandAction, RuleAction, StartAppAction, WaitAction } from '../../shared/types/domain'
+import type { ProcessWatcher } from './watcher.service'
+import type { OwnedProcessRepository } from './repositories.service'
 
 /** Action execution (spec §6.5). No Electron import except passed-in notifier. */
 

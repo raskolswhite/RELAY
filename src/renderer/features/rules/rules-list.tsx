@@ -4,11 +4,11 @@ import { Card, CardContent } from '../../components/ui/card'
 import { Badge } from '../../components/ui/badge'
 import { Switch } from '../../components/ui/switch'
 import { Button } from '../../components/ui/button'
-import { ButtonGroup9 } from '../../components/button-group-9'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
+import { FilterButtonGroup } from '../../components/filter-button-group'
+import { Breadcrumbs } from '../../components/breadcrumbs'
 import { Copy, FlaskConical, Pencil, Trash2 } from 'lucide-react'
 import { useToast } from '../../hooks/use-toast'
-import type { RuleRow } from '../../../../shared/types'
+import type { RuleRow } from '../../../shared/types/domain'
 
 type Filter = 'all' | 'on' | 'off' | 'errored'
 
@@ -107,7 +107,7 @@ export function RulesList(): JSX.Element {
         </Button>
       </div>
       <div className="mb-4">
-        <ButtonGroup9 value={filter} onChange={(v) => setFilter(v as Filter)} />
+        <FilterButtonGroup value={filter} onChange={(v) => setFilter(v as Filter)} />
       </div>
       <div className="space-y-3">
         {filtered.length === 0 ? (

@@ -1,9 +1,9 @@
 import React from "react"
 import { X, BellRing } from "lucide-react"
-import { cn } from "@renderer/lib/utils"
-import { Badge } from "@renderer/components/ui/badge"
-import { Button } from "@renderer/components/ui/button"
-import { Card, CardContent, CardHeader } from "@renderer/components/ui/card"
+import { cn } from "../lib/utils"
+import { Badge } from "./ui/badge"
+import { Button } from "./ui/button"
+import { Card, CardContent, CardHeader } from "./ui/card"
 
 /**
  * In-app notifications (registry notification-4, adapted per spec §10.2):
@@ -19,7 +19,7 @@ export interface RelayNotification {
   unread?: boolean
 }
 
-export interface Notification4Props {
+export interface NotificationPanelProps {
   title?: string
   items?: RelayNotification[]
   onDismiss?: (id: string) => void
@@ -35,13 +35,13 @@ const KIND_LABEL: Record<RelayNotification["kind"], string> = {
   undo: "Deleted"
 }
 
-export default function Notification4({
+export default function NotificationPanel({
   title = "Notifications",
   items = [],
   onDismiss,
   onClose,
   className,
-}: Notification4Props) {
+}: NotificationPanelProps) {
   const unreadCount = items.filter((item) => item.unread).length
 
   return (

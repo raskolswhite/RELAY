@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { AppSettings, EngineState, ThemeSetting } from '../../../shared/types'
+import type { AppSettings, EngineState, ThemeSetting } from '../../../shared/types/domain'
 
 interface AppState {
   theme: ThemeSetting

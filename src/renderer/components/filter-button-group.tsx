@@ -1,6 +1,5 @@
-import { cn } from '@renderer/lib/utils'
-
-import { Button } from '@renderer/components/base-ui/button'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
 
 const OPTIONS = [
   { value: 'all', label: 'All' },
@@ -9,13 +8,13 @@ const OPTIONS = [
   { value: 'errored', label: 'Errored' }
 ] as const
 
-interface ButtonGroup9Props {
+interface FilterButtonGroupProps {
   value: string
   onChange: (value: string) => void
 }
 
 /** Rules list filter (registry button-group-9, adapted per spec §10.2). */
-function ButtonGroup9({ value, onChange }: ButtonGroup9Props): React.ReactElement {
+function FilterButtonGroup({ value, onChange }: FilterButtonGroupProps): React.ReactElement {
   return (
     <div className="inline-flex w-fit -space-x-px rounded-full shadow-xs rtl:space-x-reverse" role="group" aria-label="Filter rules">
       {OPTIONS.map((option, index) => {
@@ -44,5 +43,5 @@ function ButtonGroup9({ value, onChange }: ButtonGroup9Props): React.ReactElemen
   )
 }
 
-export default ButtonGroup9
-export { ButtonGroup9 }
+export default FilterButtonGroup
+export { FilterButtonGroup }

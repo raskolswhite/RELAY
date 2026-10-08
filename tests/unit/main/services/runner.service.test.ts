@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { RuleRunner } from '../../src/main/engine/runner'
-import { Engine } from '../../src/main/engine/engine'
-import { ProcessWatcher } from '../../src/main/engine/watcher'
-import { detectCycle } from '../../src/main/engine/loop-guard'
-import { openDatabaseAt, closeDatabase, resetTestState } from '../../src/main/db/database'
-import { RuleRepository, OwnedProcessRepository, ActivityRepository, SettingsRepository } from '../../src/main/db/repositories'
-import type { RuleAction, RuleRow } from '../../src/shared/types'
+import { RuleRunner } from '../../../../src/main/services/runner.service'
+import { Engine } from '../../../../src/main/services/engine.service'
+import { ProcessWatcher } from '../../../../src/main/services/watcher.service'
+import { detectCycle } from '../../../../src/main/utils/loop-guard'
+import { openDatabaseAt, closeDatabase, resetTestState } from '../../../../src/main/services/database.service'
+import { RuleRepository, OwnedProcessRepository, ActivityRepository, SettingsRepository } from '../../../../src/main/services/repositories.service'
+import type { RuleAction, RuleRow } from '../../../../src/shared/types/domain'
 
 /**
  * Runner/engine event emission (spec §6.7 failure handling, §6.8 loop protection).

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
-import { useAppStore } from '../../store/appStore'
-import type { ActivityEntry, RuleRow } from '../../../../shared/types'
+import { Breadcrumbs } from '../../components/breadcrumbs'
+import { useAppStore } from '../../stores/app.store'
+import type { ActivityEntry, RuleRow } from '../../../shared/types/domain'
 
 function formatDuration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))

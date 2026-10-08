@@ -1,8 +1,8 @@
 /** Typed IPC contract between renderer and main (spec §8, §12). */
 
 import { z } from 'zod'
-import { RulePatchSchema, RuleSchema, SettingsSchema } from './schema'
-import type { AppSettings, ActivityEntry, AppListItem, Counts, EngineState, ImportedFileRow, ProcessInfo, RuleFiredPayload, RuleRow } from './types'
+import { RulePatchSchema, RuleSchema, SettingsSchema } from '../ipc/schemas'
+import type { AppSettings, ActivityEntry, AppListItem, Counts, EngineState, ImportedFileRow, ProcessInfo, RuleFiredPayload, RuleRow } from '../types/domain'
 
 export const IPC = {
   // Queries

@@ -1,6 +1,6 @@
 import { Menu, Tray, app, nativeImage } from 'electron'
 import path from 'node:path'
-import { APP_NAME } from '../../shared/constants'
+import { APP_NAME } from '../../shared/constants/app'
 
 /** Tray (spec §11): Open Relay, Pause all rules / Resume all rules, Quit. Left-click opens. */
 

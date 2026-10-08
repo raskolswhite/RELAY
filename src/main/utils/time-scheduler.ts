@@ -1,4 +1,4 @@
-import type { RuleTrigger } from '../../shared/types'
+import type { RuleTrigger } from '../../shared/types/domain'
 
 /** Pure time-trigger helpers — no Electron (spec §5). */
 

@@ -4,10 +4,10 @@ import { Switch } from '../../components/ui/switch'
 import { Label } from '../../components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { Button } from '../../components/ui/button'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
-import { Alert27 } from '../../components/alert-27'
-import type { AppSettings, ThemeSetting } from '../../../../shared/types'
-import { useAppStore } from '../../store/appStore'
+import { Breadcrumbs } from '../../components/breadcrumbs'
+import { AlertInfo } from '../../components/alert-info'
+import type { AppSettings, ThemeSetting } from '../../../shared/types/domain'
+import { useAppStore } from '../../stores/app.store'
 
 export function Settings(): JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -37,7 +37,7 @@ export function Settings(): JSX.Element {
 
       <div className="grid max-w-3xl gap-4">
         {settings.allRulesPaused && (
-          <Alert27
+          <AlertInfo
             title="All rules are paused"
             description="No triggers are being evaluated. Resume all rules to let them run again."
             action={

@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC } from '../shared/ipc'
-import type { WindowApi } from '../shared/ipc'
+import { IPC } from '../shared/ipc/contract'
+import type { WindowApi } from '../shared/ipc/contract'
 
 /** Typed API through contextBridge only (spec §12). */
 

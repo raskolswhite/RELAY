@@ -1,8 +1,7 @@
-import { cn } from '@renderer/lib/utils'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
 
-import { Button } from '@renderer/components/base-ui/button'
-
-interface ButtonGroup10Props {
+interface BuilderFooterProps {
   onCancel: () => void
   onSave: () => void
   onSaveAndEnable: () => void
@@ -10,11 +9,11 @@ interface ButtonGroup10Props {
 }
 
 /** Rule builder footer (registry button-group-10, adapted per spec §10.2). */
-function ButtonGroup10({ onCancel, onSave, onSaveAndEnable, saveDisabled = false }: ButtonGroup10Props): React.ReactElement {
+function BuilderFooter({ onCancel, onSave, onSaveAndEnable, saveDisabled = false }: BuilderFooterProps): React.ReactElement {
   const items = [
-    { label: 'Cancel', onClick: onCancel, variant: 'outline' as const, disabled: false, primary: false },
-    { label: 'Save', onClick: onSave, variant: 'outline' as const, disabled: saveDisabled, primary: false },
-    { label: 'Save and enable', onClick: onSaveAndEnable, variant: 'default' as const, disabled: saveDisabled, primary: true }
+    { label: 'Cancel', onClick: onCancel, variant: 'outline' as const, disabled: false },
+    { label: 'Save', onClick: onSave, variant: 'outline' as const, disabled: saveDisabled },
+    { label: 'Save and enable', onClick: onSaveAndEnable, variant: 'default' as const, disabled: saveDisabled }
   ]
   return (
     <div className="inline-flex w-fit -space-x-px overflow-hidden rounded-full shadow-xs" role="group" aria-label="Builder actions">
@@ -41,5 +40,5 @@ function ButtonGroup10({ onCancel, onSave, onSaveAndEnable, saveDisabled = false
   )
 }
 
-export default ButtonGroup10
-export { ButtonGroup10 }
+export default BuilderFooter
+export { BuilderFooter }

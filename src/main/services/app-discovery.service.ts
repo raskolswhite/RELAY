@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { app, dialog, shell, BrowserWindow } from 'electron'
-import type { AppListItem, ProcessInfo } from '../../shared/types'
+import type { AppListItem, ProcessInfo } from '../../shared/types/domain'
 
 /** App discovery (F6, spec §10.4). */
 

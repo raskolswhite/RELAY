@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import Breadcrumb7, { type Crumb7 } from '../breadcrumb-7'
+import BreadcrumbComponent, { type BreadcrumbItemProps } from './breadcrumb'
 
 export interface Crumb {
   label: string
@@ -11,7 +11,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }): JSX.Element | null {
   const navigate = useNavigate()
   if (items.length === 0) return null
 
-  const crumbs: Crumb7[] = items.map((item) => ({
+  const crumbs: BreadcrumbItemProps[] = items.map((item) => ({
     label: item.label,
     href: item.to,
     onSelect: (crumb) => {
@@ -19,5 +19,5 @@ export function Breadcrumbs({ items }: { items: Crumb[] }): JSX.Element | null {
     }
   }))
 
-  return <Breadcrumb7 className="mb-4" items={crumbs} />
+  return <BreadcrumbComponent className="mb-4" items={crumbs} />
 }

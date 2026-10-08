@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { Home, ListChecks, Plus, LayoutTemplate, ScrollText, FileInput, Settings as SettingsIcon, Bell } from 'lucide-react'
-import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
-import { Badge } from '../ui/badge'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import Notification4, { type RelayNotification } from '../notification-4'
-import { useToast } from '../../hooks/use-toast'
-import { useAppStore } from '../../store/appStore'
-import type { ImportResultPayload } from '../../../../shared/types'
+import { cn } from '../lib/utils'
+import { Button } from './ui/button'
+import { Badge } from './ui/badge'
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+import NotificationPanel, { type RelayNotification } from './notification-panel'
+import { useToast } from '../hooks/use-toast'
+import { useAppStore } from '../stores/app.store'
+import type { ImportResultPayload } from '../../../shared/types/domain'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: Home, exact: true },
@@ -128,7 +128,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): JSX.Elem
             </Button>
           </PopoverTrigger>
           <PopoverContent side="right" align="start" className="w-96 border-0 bg-transparent p-0 shadow-none">
-            <Notification4
+            <NotificationPanel
               items={notifications}
               onDismiss={(id) => setNotifications((prev) => prev.filter((n) => n.id !== id))}
               onClose={() => setNotesOpen(false)}

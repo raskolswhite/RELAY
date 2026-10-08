@@ -1,9 +1,9 @@
 import { readFileSync, mkdirSync, copyFileSync, writeFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
-import { ExportFileSchema } from '../../shared/schema'
-import type { ImportedFileRow, ImportSummary, RuleRow } from '../../shared/types'
-import { parseTaskSchedulerXml } from './task-scheduler'
-import type { RuleRepository, ImportedFileRepository } from '../db/repositories'
+import { ExportFileSchema } from '../../shared/ipc/schemas'
+import type { ImportedFileRow, ImportSummary, RuleRow } from '../../shared/types/domain'
+import { parseTaskSchedulerXml } from '../utils/task-scheduler'
+import type { RuleRepository, ImportedFileRepository } from './repositories.service'
 
 /** File import/export (spec §9). */
 

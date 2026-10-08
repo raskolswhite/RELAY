@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
-import FileUploader from '../../components/file-upload-1'
-import { Breadcrumbs } from '../../components/layout/Breadcrumbs'
-import { Alert30 } from '../../components/alert-30'
+import FileUploader from '../../components/file-uploader'
+import { Breadcrumbs } from '../../components/breadcrumbs'
+import { AlertError } from '../../components/alert-error'
 import { useToast } from '../../hooks/use-toast'
-import type { ImportedFileRow } from '../../../../shared/types'
+import type { ImportedFileRow } from '../../../shared/types/domain'
 
 export function ImportedFiles(): JSX.Element {
   const [files, setFiles] = useState<ImportedFileRow[]>([])
@@ -53,7 +53,7 @@ export function ImportedFiles(): JSX.Element {
         <FileUploader onFile={(f) => void pickFile((f as File & { path?: string }).path ?? '')} accept=".xml,.relay.json" />
       </div>
 
-      {error && <Alert30 title="Import failed" description={error} className="mb-4" />}
+      {error && <AlertError title="Import failed" description={error} className="mb-4" />}
 
       <div className="space-y-4">
         {files.length === 0 ? (

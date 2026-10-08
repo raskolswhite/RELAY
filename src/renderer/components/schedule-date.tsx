@@ -3,8 +3,8 @@
 import React, { useState } from 'react'
 import { motion } from 'motion/react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { cn } from '@renderer/lib/utils'
-import type { RuleTrigger } from '../../../shared/types'
+import { cn } from '../lib/utils'
+import type { RuleTrigger } from '../../../shared/types/domain'
 
 /**
  * Date/time picker for the time trigger (registry schedule-date, adapted per

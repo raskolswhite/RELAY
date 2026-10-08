@@ -12,28 +12,28 @@
     "baseUrl": ".",
     "paths": {
       "@/*": [
-        "./src/renderer/src/*"
+        "./src/renderer/*"
       ],
       "@components/*": [
-        "./src/renderer/src/components/*"
+        "./src/renderer/components/*"
       ],
       "@ui/*": [
-        "./src/renderer/src/components/ui/*"
+        "./src/renderer/components/ui/*"
       ],
       "@lib/*": [
-        "./src/renderer/src/lib/*"
+        "./src/renderer/lib/*"
       ],
       "@hooks/*": [
-        "./src/renderer/src/hooks/*"
+        "./src/renderer/hooks/*"
       ],
       "@utils": [
-        "./src/renderer/src/lib/utils.ts"
+        "./src/renderer/lib/utils.ts"
       ],
       "@shared/*": [
         "./src/shared/*"
       ],
       "@renderer/*": [
-        "./src/renderer/src/*"
+        "./src/renderer/*"
       ]
     }
   }
