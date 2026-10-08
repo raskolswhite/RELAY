@@ -1,0 +1,40 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.node.json"
+    },
+    {
+      "path": "./tsconfig.web.json"
+    }
+  ],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "./src/renderer/src/*"
+      ],
+      "@components/*": [
+        "./src/renderer/src/components/*"
+      ],
+      "@ui/*": [
+        "./src/renderer/src/components/ui/*"
+      ],
+      "@lib/*": [
+        "./src/renderer/src/lib/*"
+      ],
+      "@hooks/*": [
+        "./src/renderer/src/hooks/*"
+      ],
+      "@utils": [
+        "./src/renderer/src/lib/utils.ts"
+      ],
+      "@shared/*": [
+        "./src/shared/*"
+      ],
+      "@renderer/*": [
+        "./src/renderer/src/*"
+      ]
+    }
+  }
+}

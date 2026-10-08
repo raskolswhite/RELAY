@@ -1,0 +1,16 @@
+import { defineConfig } from 'vitest/config'
+import { resolve } from 'path'
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@shared': resolve(__dirname, 'src/shared')
+    }
+  },
+  test: {
+    environment: 'node',
+    globals: true,
+    include: ['tests/e2e/**/*.spec.ts'],
+    testTimeout: 60000
+  }
+})
