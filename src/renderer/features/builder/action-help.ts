@@ -102,5 +102,6 @@ export function actionHelp(action: RuleAction): string {
     case 'fileWebAction': return FILE_WEB_HELP[action.operation]
     case 'promptAction': return PROMPT_HELP[action.operation]
     case 'flowAction': return FLOW_HELP[action.operation]
+    case 'pluginAction': return 'Run a third-party or custom action provided by an installed plug-in.'
   }
 }

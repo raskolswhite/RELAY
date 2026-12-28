@@ -12,7 +12,8 @@ export const BUILDER_ACTION_EDITORS: Record<RuleAction['type'], true> = {
   processAction: true,
   fileWebAction: true,
   promptAction: true,
-  flowAction: true
+  flowAction: true,
+  pluginAction: true
 }
 
 export const BUILDER_TRIGGER_EDITORS: Record<RuleTrigger['type'], true> = {
@@ -21,7 +22,8 @@ export const BUILDER_TRIGGER_EDITORS: Record<RuleTrigger['type'], true> = {
   time: true,
   battery: true,
   systemEvent: true,
-  fileEvent: true
+  fileEvent: true,
+  pluginEvent: true
 }
 
 /** Empty today; the same registry parity test requires an editor when conditions are added. */

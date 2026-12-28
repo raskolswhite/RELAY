@@ -5,7 +5,7 @@
 
 import { z } from 'zod'
 import { IPC } from './contract'
-import { ActionSchema, ConditionSchema, Hotkey, RuleCreateSchema, RulePatchSchema, SettingsSchema, TriggerSchema, UserTemplateCreateSchema } from './schemas'
+import { ActionSchema, ConditionSchema, Hotkey, PluginCreateSchema, RuleCreateSchema, RulePatchSchema, SettingsSchema, TriggerSchema, UserTemplateCreateSchema } from './schemas'
 
 const Uuid = z.string().uuid()
 
@@ -68,5 +68,14 @@ export const IpcInputSchemas: Record<string, z.ZodTypeAny> = {
   [IPC.EXPORT_RULES]: z.null().optional(),
   [IPC.APPS_BROWSE]: z.null().optional(),
   [IPC.APP_ICON]: z.object({ path: z.string().min(1), size: z.number().int().min(16).max(256) }).optional(),
-  [IPC.GET_FILE_ICON]: z.object({ path: z.string(), size: z.number() })
+  [IPC.GET_FILE_ICON]: z.object({ path: z.string(), size: z.number() }),
+  [IPC.PLUGINS_LIST]: z.null().optional(),
+  [IPC.PLUGINS_BROWSE]: z.object({ kind: z.enum(['file', 'folder']) }),
+  [IPC.PLUGINS_REVIEW]: z.object({ path: z.string().trim().min(1).max(1024) }),
+  [IPC.PLUGINS_INSTALL_FILE]: z.object({ path: z.string().trim().min(1).max(1024), enableAfterInstall: z.boolean().default(false) }),
+  [IPC.PLUGINS_CREATE]: PluginCreateSchema,
+  [IPC.PLUGINS_SET_ENABLED]: z.object({ id: z.string().trim().min(1).max(64), enabled: z.boolean() }),
+  [IPC.PLUGINS_DELETE]: z.object({ id: z.string().trim().min(1).max(64) }),
+  [IPC.PLUGINS_RUN_COMMAND]: z.object({ pluginId: z.string().trim().min(1).max(64), commandId: z.string().trim().min(1).max(64) }),
+  [IPC.PLUGINS_OPEN_DIR]: z.object({ pluginId: z.string().trim().min(1).max(64).optional() }).optional()
 }

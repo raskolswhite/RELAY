@@ -154,6 +154,7 @@ export function triggerLabel(trigger: RuleTrigger): string {
   if (trigger.type === 'battery') return `Battery ${trigger.thresholds.map((threshold) => batteryThresholdLabel(threshold.event, threshold.percent)).join(' or ') || 'event'}`
   if (trigger.type === 'systemEvent') return `System event: ${trigger.event}`
   if (trigger.type === 'fileEvent') return `File ${trigger.events.join('/')} in ${trigger.folderPath || 'a folder'}`
+  if (trigger.type === 'pluginEvent') return trigger.pluginId && trigger.triggerId ? `Plug-in ${trigger.pluginId} emits ${trigger.triggerId}` : 'A plug-in emits an event'
   if (trigger.match?.mode === 'group') return `${trigger.displayName || 'An app group'} ${trigger.type === 'appOpens' ? 'has an app open' : 'has an app close'}`
   if (trigger.match?.mode === 'appId') return `${trigger.displayName || 'Store app'} ${trigger.type === 'appOpens' ? 'opens' : 'closes'}`
   return `${trigger.displayName || trigger.exeName || 'An app'} ${trigger.type === 'appOpens' ? 'opens' : 'closes'}`
@@ -187,6 +188,8 @@ export function describeAction(a: RuleAction): string {
       return `prompt: ${a.operation}`
     case 'flowAction':
       return `flow: ${a.operation}`
+    case 'pluginAction':
+      return a.pluginId && a.actionId ? `plug-in: ${a.pluginId}.${a.actionId}` : 'plug-in action'
   }
 }
 
@@ -232,6 +235,9 @@ export function isTriggerReady(trigger: RuleTrigger): boolean {
   }
   if (trigger.type === 'battery') {
     return trigger.thresholds.length > 0
+  }
+  if (trigger.type === 'pluginEvent') {
+    return Boolean(trigger.pluginId.trim() && trigger.triggerId.trim())
   }
   return true
 }

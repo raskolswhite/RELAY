@@ -36,6 +36,7 @@ export interface RunnerDeps {
   platformActions?: PlatformActionActions
   conditionsSatisfied?: (conditions: RuleCondition[], combination: 'any' | 'all') => Promise<boolean>
   changeMode?: (modeId: string, active: boolean) => Promise<boolean>
+  executePluginAction?: (action: import('../../shared/types/domain').PluginAction, context: ActionContext) => Promise<import('../../shared/types/domain').PluginExecutionResult>
   onRulePaused: (ruleId: string, ruleName: string, message: string) => void
   onRuleFired: (ruleId: string, ruleName: string, message: string) => void
   onRuleFailed: (ruleId: string, ruleName: string, message: string, suggestedFix: string | null) => void
@@ -423,6 +424,7 @@ export class RuleRunner {
         return this.run(otherRule, `Started by flow in ${rule.name}`)
       },
       changeMode: (modeId, active) => this.deps.changeMode?.(modeId, active) ?? Promise.resolve(false),
+      executePluginAction: this.deps.executePluginAction,
       confirmForceClose: (exeName) => this.deps.confirmForceClose?.(exeName) ?? Promise.resolve(false),
       elevatedOperation: (request, signal) => this.deps.elevatedOperation?.(request, signal) ?? Promise.resolve({ ok: false, message: 'Administrator helper is unavailable.' }),
       networkActionsEnabled: this.deps.networkActionsEnabled?.() ?? false,

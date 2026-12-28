@@ -76,6 +76,7 @@ export type TriggerEvent =
   | { type: 'battery'; thresholdId: string; event: BatteryThresholdEvent; percent: number; minutesRemaining: number | null; pluggedIn: boolean }
   | { type: 'system'; event: SystemEventName; networkName?: string | null; deviceName?: string | null; idleMinutes?: number }
   | { type: 'file'; event: 'created' | 'changed' | 'deleted'; path: string }
+  | { type: 'plugin'; pluginId: string; triggerId: string; payload?: Record<string, unknown> }
 
 export interface TriggerDefinition<Type extends TriggerType = TriggerType> {
   version: typeof AUTOMATION_CONTRACT_VERSION

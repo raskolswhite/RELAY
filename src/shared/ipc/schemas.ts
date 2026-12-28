@@ -187,7 +187,17 @@ export const FileEventTriggerSchema = z.object({
   cooldownSeconds: z.number().int().min(0).max(86_400).optional()
 })
 
-export const TriggerSchema = z.union([AppTriggerSchema, TimeTriggerSchema, BatteryTriggerSchema, SystemEventTriggerSchema, FileEventTriggerSchema])
+const PluginIdSchema = z.string().trim().min(1).max(64).regex(/^[a-z0-9][a-z0-9-_]{0,63}$/, 'Use lowercase letters, numbers, hyphens, or underscores')
+const PluginFeatureIdSchema = z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
+
+export const PluginEventTriggerSchema = z.object({
+  type: z.literal('pluginEvent'),
+  pluginId: PluginIdSchema,
+  triggerId: PluginFeatureIdSchema,
+  cooldownSeconds: z.number().int().min(0).max(86_400).optional()
+})
+
+export const TriggerSchema = z.union([AppTriggerSchema, TimeTriggerSchema, BatteryTriggerSchema, SystemEventTriggerSchema, FileEventTriggerSchema, PluginEventTriggerSchema])
 
 export const ConditionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('acPower'), connected: z.boolean() }),
@@ -353,6 +363,13 @@ const ActionSchemaBase = z.union([
     if (action.operation === 'runRule' && !action.ruleId) context.addIssue({ code: z.ZodIssueCode.custom, path: ['ruleId'], message: 'Choose a rule to run' })
     if (['enterMode', 'leaveMode'].includes(action.operation) && !action.modeId) context.addIssue({ code: z.ZodIssueCode.custom, path: ['modeId'], message: 'Choose a mode' })
     if (action.operation === 'ifElse' && !action.thenActions?.length && !action.elseActions?.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ['thenActions'], message: 'Add actions to at least one branch' })
+  }),
+  z.object({
+    type: z.literal('pluginAction'),
+    pluginId: PluginIdSchema,
+    actionId: PluginFeatureIdSchema,
+    params: z.record(z.union([z.string().max(4096), z.number().finite(), z.boolean()])).optional(),
+    execution: ExecutionOptionsSchema.optional()
   })
 ])
 
@@ -517,6 +534,49 @@ export const SettingsSchema = z.object({
   apiEnabled: z.boolean().default(false),
   apiToken: z.string().regex(/^[a-f0-9]{64}$/).nullable().default(null),
   webhookEnabled: z.boolean().default(false)
+})
+
+export const PluginPermissionSchema = z.enum(['notifications', 'network', 'rules', 'triggers', 'storage', 'shell'])
+
+export const PluginManifestSchema = z.object({
+  id: PluginIdSchema,
+  name: z.string().trim().min(1).max(100),
+  version: z.string().trim().min(1).max(32).default('1.0.0'),
+  author: z.string().trim().max(100).optional(),
+  description: z.string().trim().min(1).max(500),
+  entry: z.string().trim().min(1).max(200).optional(),
+  homepage: z.string().trim().max(300).optional(),
+  permissions: z.array(PluginPermissionSchema).max(6).default([]),
+  actions: z.array(z.object({
+    id: PluginFeatureIdSchema,
+    name: z.string().trim().min(1).max(100),
+    description: z.string().trim().max(300).optional(),
+    params: z.array(z.object({
+      key: z.string().trim().min(1).max(64).regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/),
+      label: z.string().trim().min(1).max(100),
+      type: z.enum(['text', 'number', 'boolean']),
+      defaultValue: z.union([z.string().max(1024), z.number().finite(), z.boolean()]).optional(),
+      placeholder: z.string().max(200).optional(),
+      required: z.boolean().optional()
+    })).max(20).optional()
+  })).max(50).default([]),
+  triggers: z.array(z.object({
+    id: PluginFeatureIdSchema,
+    name: z.string().trim().min(1).max(100),
+    description: z.string().trim().max(300).optional()
+  })).max(50).default([]),
+  commands: z.array(z.object({
+    id: PluginFeatureIdSchema,
+    name: z.string().trim().min(1).max(100),
+    description: z.string().trim().max(300).optional()
+  })).max(50).default([]),
+  code: z.string().max(512_000).optional()
+})
+
+export const PluginCreateSchema = z.object({
+  manifest: PluginManifestSchema.omit({ entry: true, code: true }),
+  code: z.string().min(1).max(512_000),
+  enableAfterCreate: z.boolean().default(true)
 })
 
 export type SettingsInput = z.infer<typeof SettingsSchema>

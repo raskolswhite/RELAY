@@ -6,6 +6,7 @@ import { RuleBuilder } from '../features/builder/rule-builder'
 import { Templates } from '../features/templates/templates'
 import { ActivityLog } from '../features/activity/activity-log'
 import { ImportedFiles } from '../features/files/imported-files'
+import { Plugins } from '../features/plugins/plugins'
 import { Settings } from '../features/settings/settings'
 import { Onboarding } from '../features/onboarding/onboarding'
 import { useAppStore } from '../stores/app.store'
@@ -29,6 +30,7 @@ export default function App(): JSX.Element {
         <Route path="/templates" element={<Templates />} />
         <Route path="/activity" element={<ActivityLog />} />
         <Route path="/files" element={<ImportedFiles />} />
+        <Route path="/plugins" element={<Plugins />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

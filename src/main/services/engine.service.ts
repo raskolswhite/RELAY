@@ -1,5 +1,5 @@
-import type { AppTrigger, BatterySnapshot, ModeRow, NotificationButton, NotificationOptions, RuleCondition, RuleRow, RuleTrigger, BatteryThreshold } from '../../shared/types/domain'
-import { AppTriggerSchema, BatteryTriggerSchema, FileEventTriggerSchema, SystemEventTriggerSchema, TimeTriggerSchema } from '../../shared/ipc/schemas'
+import type { AppTrigger, BatterySnapshot, ModeRow, NotificationButton, NotificationOptions, PluginAction, PluginExecutionResult, RuleCondition, RuleRow, RuleTrigger, BatteryThreshold } from '../../shared/types/domain'
+import { AppTriggerSchema, BatteryTriggerSchema, FileEventTriggerSchema, PluginEventTriggerSchema, SystemEventTriggerSchema, TimeTriggerSchema } from '../../shared/ipc/schemas'
 import {
   AutomationRegistry,
   AUTOMATION_CONTRACT_VERSION,
@@ -52,6 +52,7 @@ export interface EngineDeps {
   idleSeconds?: () => number
   systemEventSource?: SystemEventSource
   fileEventSource?: FileEventSource
+  executePluginAction?: (action: PluginAction, context: ActionContext) => Promise<PluginExecutionResult>
   /** Optional seams used by deterministic tests; production defaults remain the Windows providers. */
   watcher?: ProcessWatcher
   clock?: Clock
@@ -169,6 +170,15 @@ export function registerBuiltinTriggers(registry: AutomationRegistry<ActionConte
       matches: (trigger, event) => event.type === 'file' && trigger.events.includes(event.event) && matchesFilePattern(trigger, event.path)
     })
   }
+  if (!registry.triggers.has('pluginEvent')) {
+    registry.triggers.register({
+      version: AUTOMATION_CONTRACT_VERSION,
+      type: 'pluginEvent',
+      validate: (input) => validateTrigger('pluginEvent', PluginEventTriggerSchema, input),
+      describe: (trigger) => `When plug-in ${trigger.pluginId} emits ${trigger.triggerId}`,
+      matches: (trigger, event) => event.type === 'plugin' && trigger.pluginId === event.pluginId && trigger.triggerId === event.triggerId
+    })
+  }
 }
 
 function describeSystemEvent(trigger: Extract<RuleTrigger, { type: 'systemEvent' }>): string {
@@ -243,6 +253,7 @@ export class Engine {
       platformActions: deps.platformActions,
       conditionsSatisfied: (conditions, combination) => this.evaluateConditions(conditions, combination),
       changeMode: deps.changeMode ?? ((modeId, active) => this.setModeActive(modeId, active)),
+      executePluginAction: deps.executePluginAction,
       onRulePaused: (ruleId, ruleName, message) => deps.onRulePaused(ruleId, ruleName, message),
       onRuleFired: (ruleId, ruleName, message) => deps.onRuleFired(ruleId, ruleName, message),
       onRuleFailed: (ruleId, ruleName, message, fix) => deps.onRuleFailed(ruleId, ruleName, message, fix)
@@ -671,6 +682,25 @@ export class Engine {
     if (trigger?.type !== 'fileEvent') return
     if (!this.registry.triggers.matches(trigger, { type: 'file', event: event.event, path: event.path })) return
     await this.runForTrigger(rule, event.triggerIndex, `File ${event.event}: ${event.path}`, { 'file.path': event.path })
+  }
+
+  /** Deliver a third-party plug-in trigger emission to matching enabled rules. */
+  async handlePluginTrigger(pluginId: string, triggerId: string, payload: Record<string, unknown> = {}): Promise<void> {
+    if (!this.running) return
+    const rules = this.deps.rules.list().filter((rule) => rule.enabled && ruleTriggers(rule).some((trigger) => trigger.type === 'pluginEvent'))
+    const runs: Array<{ rule: RuleRow; triggerIndex: number }> = []
+    for (const rule of rules) {
+      for (const [triggerIndex, trigger] of ruleTriggers(rule).entries()) {
+        if (trigger.type !== 'pluginEvent') continue
+        if (this.registry.triggers.matches(trigger, { type: 'plugin', pluginId, triggerId, payload })) {
+          runs.push({ rule, triggerIndex })
+        }
+      }
+    }
+    for (const { rule, triggerIndex } of runs) {
+      if (!this.running) return
+      await this.runForTrigger(rule, triggerIndex, `Plug-in ${pluginId} emitted ${triggerId}`)
+    }
   }
 
   private syncExternalTriggerSources(): void {

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { ActionSchema } from '../../shared/ipc/schemas'
-import type { AppGroup, CloseAppAction, FlowAction, NotificationButton, NotifyAction, OwnedProcess, PlatformAction, RunCommandAction, RuleAction, StartAppAction, WaitAction } from '../../shared/types/domain'
+import type { AppGroup, CloseAppAction, FlowAction, NotificationButton, NotifyAction, OwnedProcess, PlatformAction, PluginAction, PluginExecutionResult, RunCommandAction, RuleAction, StartAppAction, WaitAction } from '../../shared/types/domain'
 import {
   AUTOMATION_CONTRACT_VERSION,
   AutomationRegistry,
@@ -60,6 +60,7 @@ export interface ActionContext {
   conditionsSatisfied?: (conditions: import('../../shared/types/domain').RuleCondition[], combination: 'any' | 'all') => Promise<boolean>
   runAnotherRule?: (ruleId: string) => Promise<boolean>
   changeMode?: (modeId: string, active: boolean) => Promise<boolean>
+  executePluginAction?: (action: PluginAction, context: ActionContext) => Promise<PluginExecutionResult>
   stopRequested?: boolean
   actionDepth?: number
   nextNestedActionIndex?: number
@@ -602,3 +603,26 @@ async function executeFlowAction(action: FlowAction, context: ActionContext): Pr
   }
   return { ok: false, message: 'Unknown flow-control operation' }
 }
+
+automationRegistry.actions.register({
+  version: AUTOMATION_CONTRACT_VERSION,
+  type: 'pluginAction',
+  validate: (input) => validateAction('pluginAction', input),
+  describe: (action) => `Plug-in action: ${action.pluginId}.${action.actionId}`,
+  simulate: (action) => simulation(action, `Would run plug-in action ${action.pluginId}.${action.actionId} (third-party)`, true, false),
+  execute: async (action, context) => {
+    if (!context.executePluginAction) {
+      context.log({ event: 'action', action_type: 'pluginAction', result: 'failed', message: 'Plug-in runtime is unavailable in this environment' })
+      return { ok: false, message: 'Plug-in runtime is unavailable' }
+    }
+    const result = await context.executePluginAction(action, context)
+    context.log({
+      event: 'action',
+      action_type: 'pluginAction',
+      result: result.ok ? 'success' : 'failed',
+      message: result.message ?? (result.ok ? `Ran plug-in action ${action.pluginId}.${action.actionId}` : `Plug-in action ${action.pluginId}.${action.actionId} failed`)
+    })
+    return { ok: result.ok, message: result.message }
+  },
+  undo: (action) => unsupportedUndo(action.type, 'third-party plug-in actions cannot be reversed automatically')
+})

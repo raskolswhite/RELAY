@@ -14,6 +14,7 @@ import {
   LayoutGrid,
   MessageSquare,
   Plus,
+  Puzzle,
   SlidersHorizontal,
   Terminal,
   XCircle
@@ -120,6 +121,13 @@ const MORE_ACTION_CARDS: ActionCardDef[] = [
     hint: 'If/else branch, repeat, or mode',
     icon: GitBranch,
     create: () => ({ type: 'flowAction', operation: 'stop' })
+  },
+  {
+    id: 'pluginAction',
+    label: 'Plug-in action',
+    hint: 'Run a custom third-party plug-in feature',
+    icon: Puzzle,
+    create: () => ({ type: 'pluginAction', pluginId: '', actionId: '', params: {} })
   }
 ]
 

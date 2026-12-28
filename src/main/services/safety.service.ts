@@ -28,6 +28,7 @@ export function summarizePermissions(actions: RuleAction[]): string[] {
   let prompts = 0
   let keyboardInput = 0
   let modes = 0
+  const pluginActions = new Set<string>()
   for (const action of flattenActions(actions)) {
     if (action.type === 'closeApp') {
       closes.add(path.basename(action.exeName))
@@ -63,6 +64,8 @@ export function summarizePermissions(actions: RuleAction[]): string[] {
       else if (action.operation === 'message' || action.operation === 'choice') prompts++
     } else if (action.type === 'flowAction') {
       if (action.operation === 'enterMode' || action.operation === 'leaveMode') modes++
+    } else if (action.type === 'pluginAction') {
+      pluginActions.add(`${action.pluginId}.${action.actionId}`)
     }
   }
   return [
@@ -76,6 +79,7 @@ export function summarizePermissions(actions: RuleAction[]): string[] {
     keyboardInput ? `Sends keyboard input in ${keyboardInput} action${keyboardInput === 1 ? '' : 's'} after confirmation` : '',
     elevated.size ? `Requests administrator access: ${[...elevated].join(', ')}` : '',
     modes ? `Changes mode state in ${modes} action${modes === 1 ? '' : 's'}` : '',
+    pluginActions.size ? `Runs third-party plug-in action${pluginActions.size === 1 ? '' : 's'}: ${[...pluginActions].join(', ')}` : '',
     notifications ? `Shows ${notifications} notification${notifications === 1 ? '' : 's'}` : '',
     waits ? `Waits ${waits} time${waits === 1 ? '' : 's'}` : ''
   ].filter(Boolean)

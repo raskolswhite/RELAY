@@ -10,6 +10,7 @@ import type { AppGroup, NotificationButton, PlatformActionCapabilities, RuleActi
 import { unwrap } from '../../lib/ipc'
 import { ConditionsEditor } from './conditions-editor'
 import { actionHelp } from './action-help'
+import { PluginActionFields } from './plugin-fields'
 
 export type ActionGroup = 'main' | 'onClose'
 type AppPickKind = 'startApp' | 'closeApp'
@@ -110,6 +111,9 @@ export function ActionListEditor({ group, title, actions, appGroups, onChange, o
             <Button variant="outline" size="sm" disabled={depth >= 8} onClick={() => add({ type: 'flowAction', operation: 'stop' })}>
               <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> Flow control
             </Button>
+            <Button variant="outline" size="sm" onClick={() => add({ type: 'pluginAction', pluginId: '', actionId: '', params: {} })}>
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> Plug-in action
+            </Button>
           </div>
         </div>
       )}
@@ -209,6 +213,7 @@ export function ActionListEditor({ group, title, actions, appGroups, onChange, o
           {action.type === 'fileWebAction' && <FileWebActionFields action={action} title={title} index={index} update={update} operations={capabilities?.fileWebAction ?? null} />}
           {action.type === 'promptAction' && <PromptActionFields action={action} title={title} index={index} update={update} operations={capabilities?.promptAction ?? null} />}
           {action.type === 'flowAction' && <FlowActionFields action={action} title={title} index={index} update={update} group={group} appGroups={appGroups} depth={depth} operations={capabilities?.flowAction ?? null} />}
+          {action.type === 'pluginAction' && <PluginActionFields action={action} title={title} index={index} update={update} />}
 
           <details className="rounded-md bg-muted/30 px-3 py-2">
             <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Retry, timeout, and failure behavior</summary>
@@ -236,6 +241,7 @@ function actionLabel(action: RuleAction): string {
   if (action.type === 'processAction') return 'Process control'
   if (action.type === 'fileWebAction') return 'File / web'
   if (action.type === 'promptAction') return 'Prompt / input'
+  if (action.type === 'pluginAction') return 'Plug-in action'
   return 'Flow control'
 }
 

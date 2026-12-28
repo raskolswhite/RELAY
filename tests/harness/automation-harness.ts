@@ -227,7 +227,7 @@ export class AutomationHarness {
       }
     })
 
-    for (const type of ['systemAction', 'windowAction', 'processAction', 'fileWebAction', 'promptAction', 'flowAction'] as const) {
+    for (const type of ['systemAction', 'windowAction', 'processAction', 'fileWebAction', 'promptAction', 'flowAction', 'pluginAction'] as const) {
       registry.actions.register(automationRegistry.actions.get(type)!)
     }
 

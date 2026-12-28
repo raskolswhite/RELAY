@@ -194,5 +194,10 @@ function actionStringFields(action: RuleAction): Array<[string, string]> {
       return []
     })
   ]
+  if (action.type === 'pluginAction' && action.params) {
+    return Object.entries(action.params).flatMap(([key, value]) =>
+      typeof value === 'string' ? [[`params.${key}`, value] as [string, string]] : []
+    )
+  }
   return []
 }

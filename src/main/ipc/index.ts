@@ -11,6 +11,7 @@ import { registerNotificationIpcHandlers } from './notifications.ipc'
 import { registerProgramIpcHandlers } from './programs.ipc'
 import { registerActionIpcHandlers } from './actions.ipc'
 import { registerModesIpcHandlers } from './modes.ipc'
+import { registerPluginsIpcHandlers } from './plugins.ipc'
 import type { LoginItemSettingsAdapter } from './settings.ipc'
 import type { RuleRepository, ActivityRepository, ImportedFileRepository, SettingsRepository, OwnedProcessRepository, UserTemplateRepository } from '../services/repositories.service'
 import type { Engine } from '../services/engine.service'
@@ -21,6 +22,7 @@ import type { PlatformActionCapabilities } from '../../shared/types/domain'
 import type { RuleShortcutTarget } from '../services/rule-shortcuts.service'
 import type { ModesService } from '../services/modes.service'
 import type { BackupService } from '../services/backup.service'
+import type { PluginService } from '../services/plugins.service'
 
 export interface IpcDeps {
   rules: RuleRepository
@@ -45,6 +47,7 @@ export interface IpcDeps {
   onSettingsChanged?: (settings: import('../../shared/types/domain').AppSettings) => void | Promise<void>
   backups: BackupService
   enableImportedRule: (id: string) => Promise<void>
+  plugins?: PluginService
 }
 
 export function registerAllIpcHandlers(deps: IpcDeps): void {
@@ -101,4 +104,11 @@ export function registerAllIpcHandlers(deps: IpcDeps): void {
   registerProgramIpcHandlers(deps.getWindow)
   registerActionIpcHandlers(deps.getActionCapabilities)
   registerWindowIpcHandlers(deps.getWindow)
+  if (deps.plugins) {
+    registerPluginsIpcHandlers({
+      plugins: deps.plugins,
+      activity: deps.activity,
+      getWindow: deps.getWindow
+    })
+  }
 }

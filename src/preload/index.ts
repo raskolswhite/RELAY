@@ -80,6 +80,16 @@ const api: WindowApi = {
   onEngineState: (cb) => subscribe(IPC.EVENT_STATE, cb),
   onNotification: (cb) => subscribe(IPC.EVENT_NOTIFICATION, cb),
   onWindowMaximized: (cb) => subscribe(IPC.EVENT_WINDOW_MAXIMIZED, cb),
+  onPluginsChanged: (cb) => subscribe(IPC.EVENT_PLUGINS_CHANGED, cb),
+  pluginsList: () => invoke(IPC.PLUGINS_LIST),
+  pluginsBrowse: (kind) => invoke(IPC.PLUGINS_BROWSE, { kind }),
+  pluginsReview: (path) => invoke(IPC.PLUGINS_REVIEW, { path }),
+  pluginsInstallFile: (path, enableAfterInstall) => invoke(IPC.PLUGINS_INSTALL_FILE, { path, enableAfterInstall }),
+  pluginsCreate: (input) => invoke(IPC.PLUGINS_CREATE, input),
+  pluginsSetEnabled: (id, enabled) => invoke(IPC.PLUGINS_SET_ENABLED, { id, enabled }),
+  pluginsDelete: (id) => invoke(IPC.PLUGINS_DELETE, { id }),
+  pluginsRunCommand: (pluginId, commandId) => invoke(IPC.PLUGINS_RUN_COMMAND, { pluginId, commandId }),
+  pluginsOpenDir: (pluginId) => invoke(IPC.PLUGINS_OPEN_DIR, pluginId ? { pluginId } : {}),
   onboardingDone: () => invoke(IPC.ONBOARDING_DONE)
 }
 

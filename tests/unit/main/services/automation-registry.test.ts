@@ -19,9 +19,10 @@ describe('automation registry contracts', () => {
       'processAction',
       'fileWebAction',
       'promptAction',
-      'flowAction'
+      'flowAction',
+      'pluginAction'
     ])
-    expect(automationRegistry.triggers.list().map((definition) => definition.type)).toEqual(['appOpens', 'appCloses', 'time', 'battery', 'systemEvent', 'fileEvent'])
+    expect(automationRegistry.triggers.list().map((definition) => definition.type)).toEqual(['appOpens', 'appCloses', 'time', 'battery', 'systemEvent', 'fileEvent', 'pluginEvent'])
 
     const invalidWait = automationRegistry.actions.validate('wait', { type: 'wait', seconds: 0 })
     expect(invalidWait.success).toBe(false)

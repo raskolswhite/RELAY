@@ -39,6 +39,7 @@ function describeTrigger(r: RuleRow): string {
   if (t.type === 'battery') return `When battery ${t.thresholds.map((threshold) => threshold.event).join(' or ')}`
   if (t.type === 'systemEvent') return `When system ${t.event}`
   if (t.type === 'fileEvent') return `When files ${t.events.join(' or ')} in ${t.folderPath || 'a folder'}`
+  if (t.type === 'pluginEvent') return `When plug-in ${t.pluginId} emits ${t.triggerId}`
   return t.type === 'appOpens' ? `When ${t.exeName} opens` : `When ${t.exeName} closes`
 }
 

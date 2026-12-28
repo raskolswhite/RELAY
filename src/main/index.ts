@@ -31,9 +31,11 @@ import { currentBootId } from './services/recovery.service'
 import { evaluateStartupSafety, STARTUP_STABILITY_MS } from './utils/startup-safety'
 import { UpdateService, type RelayUpdateClient } from './services/updater.service'
 import { updateSettingsWithLoginItemVerification } from './ipc/settings.ipc'
+import { PluginService } from './services/plugins.service'
 
 let mainWindow: BrowserWindow | null = null
 let engine: Engine | null = null
+let pluginService: PluginService | null = null
 let tray: ReturnType<typeof createTray> | null = null
 let notifications: NotificationService | null = null
 let hotkeys: RuleHotkeyService | null = null
@@ -480,6 +482,15 @@ async function bootstrap(uninstalling = false): Promise<void> {
     },
     elevatedOperation: (request, signal) => executeElevatedRequest(request, getElevationHelperPath(app.isPackaged, process.resourcesPath), signal),
     networkActionsEnabled: () => repos.settings.getAll().webhookEnabled,
+    executePluginAction: (action, context) => pluginService
+      ? pluginService.executeAction(
+        action.pluginId,
+        action.actionId,
+        action.params ?? {},
+        { ruleId: context.ruleId, ruleName: context.ruleName, triggerApp: context.triggerApp },
+        action.execution?.timeoutMs ?? undefined
+      )
+      : Promise.resolve({ ok: false, message: 'Plug-in service is not ready.' }),
     idleSeconds: () => powerMonitor.getSystemIdleTime(),
     notifyAction: (text, request) => {
       const rule = request?.ruleId ? repos.rules.get(request.ruleId) : null
@@ -522,6 +533,29 @@ async function bootstrap(uninstalling = false): Promise<void> {
   }
 
   localApi = new LocalApiService(repos.rules, repos.settings, engine, repos.activity)
+  pluginService = new PluginService(path.join(app.getPath('userData'), 'plugins'), {
+    log: ({ pluginId, level, message }) => repos.activity.log({
+      event: 'system',
+      result: level === 'error' ? 'failed' : 'info',
+      message: `[Plug-in: ${pluginId}] ${message}`
+    }),
+    notify: (plugin, title, message) => {
+      void notifications?.notify({
+        title: title || plugin.manifest.name,
+        message,
+        options: repos.settings.getAll().notifications
+      })
+    },
+    emitTrigger: (pluginId, triggerId, payload) => engine?.handlePluginTrigger(pluginId, triggerId, payload),
+    runRule: async (pluginId, ruleIdOrName) => {
+      const target = repos.rules.list().find((rule) =>
+        rule.id === ruleIdOrName || rule.name.toLocaleLowerCase() === ruleIdOrName.toLocaleLowerCase()
+      )
+      if (!target || !target.enabled || !engine) return false
+      return engine.getRunner().run(target, `Triggered by plug-in ${pluginId}`)
+    },
+    onPluginsChanged: (plugins) => send(IPC.EVENT_PLUGINS_CHANGED, plugins)
+  })
 
   hotkeys = new RuleHotkeyService(globalShortcut, repos.activity, (rule, accelerator) => {
     const current = repos.rules.get(rule.id)
@@ -581,6 +615,7 @@ async function bootstrap(uninstalling = false): Promise<void> {
     getActionCapabilities: () => platformActions.capabilities(),
     refreshModeHotkeys: () => modeHotkeys?.sync(repos.modes.list()),
     backups,
+    plugins: pluginService,
     enableImportedRule: async (id) => {
       const rule = repos.rules.get(id)
       if (!rule) throw new Error('Rule not found')
@@ -622,6 +657,7 @@ async function bootstrap(uninstalling = false): Promise<void> {
   createWindow()
 
   await engine.start()
+  void pluginService.start()
   // Once startup finishes and Relay runs stably past the startup window, clear
   // uncleanShutdown so normal later exits (dev stops, OS reboots) never count as startup crashes.
   if (!uninstalling && !startupFaulted) {
@@ -871,6 +907,7 @@ app.on('before-quit', () => {
   quitRequested = true
   markCleanShutdown()
   void engine?.stop()
+  void pluginService?.stop()
   void localApi?.stop()
   destroyTray()
   hotkeys?.dispose()

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { motion, useReducedMotion } from 'motion/react'
 import { toast } from 'sonner'
-import { Home, ListChecks, Plus, LayoutTemplate, ScrollText, FileInput, Settings as SettingsIcon, Bell, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
+import { Home, ListChecks, Plus, LayoutTemplate, ScrollText, FileInput, Puzzle, Settings as SettingsIcon, Bell, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { spring, reducedFade } from '../lib/motion'
 import relayLogo from '../assets/RELAY.svg'
@@ -25,6 +25,7 @@ const NAV = [
   { to: '/templates', labelKey: 'nav.templates', icon: LayoutTemplate },
   { to: '/activity', labelKey: 'nav.activity', icon: ScrollText },
   { to: '/files', labelKey: 'nav.files', icon: FileInput },
+  { to: '/plugins', labelKey: 'nav.plugins', icon: Puzzle },
   { to: '/settings', labelKey: 'nav.settings', icon: SettingsIcon }
 ] as const
 

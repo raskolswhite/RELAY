@@ -6,6 +6,7 @@ import { Input } from '../../components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { ScheduleDate } from '../../components/schedule-date'
 import { BatteryTriggerEditor } from './battery-trigger-editor'
+import { PluginTriggerFields } from './plugin-fields'
 
 interface Props {
   triggers: RuleTrigger[]
@@ -47,6 +48,7 @@ export function AdditionalTriggersEditor({ triggers, combination, batteryAvailab
                 {batteryAvailable && <SelectItem value="battery">A battery event occurs</SelectItem>}
                 <SelectItem value="systemEvent">A system event occurs</SelectItem>
                 <SelectItem value="fileEvent">A file or folder changes</SelectItem>
+                <SelectItem value="pluginEvent">A plug-in emits an event</SelectItem>
               </SelectContent>
             </Select>
             <HoldToDeleteButton aria-label={`Remove trigger ${index + 1}`} onDelete={() => onChange(triggers.filter((_, i) => i !== index))} />
@@ -79,6 +81,7 @@ export function AdditionalTriggersEditor({ triggers, combination, batteryAvailab
           {trigger.type === 'battery' && <BatteryTriggerEditor trigger={trigger} onChange={(next) => replace(index, next)} />}
           {trigger.type === 'systemEvent' && <SystemEventFields trigger={trigger} onChange={(next) => replace(index, next)} />}
           {trigger.type === 'fileEvent' && <FileEventFields trigger={trigger} onChange={(next) => replace(index, next)} />}
+          {trigger.type === 'pluginEvent' && <PluginTriggerFields trigger={trigger} onChange={(next) => replace(index, next)} />}
           <label className="grid max-w-xs gap-1 text-xs text-muted-foreground">
             Cooldown for this trigger (seconds)
             <Input type="number" min={0} max={86400} value={trigger.cooldownSeconds ?? 0} aria-label={`Trigger ${index + 1} cooldown`} onChange={(event) => replace(index, { ...trigger, cooldownSeconds: Number(event.target.value) })} />
@@ -95,6 +98,7 @@ function createTrigger(type: RuleTrigger['type']): RuleTrigger {
   if (type === 'battery') return defaultBatteryTrigger()
   if (type === 'systemEvent') return { type, event: 'wifiConnected' }
   if (type === 'fileEvent') return { type, folderPath: '', events: ['created'], pattern: '*', recursive: true, stableForSeconds: 2, ignoreTemporary: true }
+  if (type === 'pluginEvent') return { type, pluginId: '', triggerId: '' }
   return { type, exeName: 'app.exe' }
 }
 

@@ -10,6 +10,7 @@ import {
   FolderOpen,
   FolderSync,
   LogOut,
+  Puzzle,
   SlidersHorizontal,
   Wifi
 } from 'lucide-react'
@@ -24,6 +25,7 @@ import { reducedFade, spring } from '../../lib/motion'
 import { useReducedMotionPref } from '../../hooks/use-reduced-motion-pref'
 import { BatteryTriggerEditor } from './battery-trigger-editor'
 import { FileEventFields, SystemEventFields } from './additional-triggers-editor'
+import { PluginTriggerFields } from './plugin-fields'
 import { defaultBatteryTrigger, isTriggerReady, triggerLabel, type BuilderState } from './rule-builder-types'
 
 interface StepTriggerProps {
@@ -48,7 +50,8 @@ const TRIGGER_CARDS: TriggerCardOption[] = [
   { type: 'time', title: 'On a schedule', hint: 'Daily, weekly, sunrise, or interval', icon: Clock },
   { type: 'battery', title: 'Battery or power', hint: 'Charger plugged in or low %', icon: BatteryCharging },
   { type: 'systemEvent', title: 'System event', hint: 'Wi-Fi, USB, lock, idle, display', icon: Wifi },
-  { type: 'fileEvent', title: 'File or folder change', hint: 'Watch for created or edited files', icon: FolderSync }
+  { type: 'fileEvent', title: 'File or folder change', hint: 'Watch for created or edited files', icon: FolderSync },
+  { type: 'pluginEvent', title: 'Plug-in event', hint: 'Custom trigger from a third-party plug-in', icon: Puzzle }
 ]
 
 const QUICK_SYSTEM_EVENTS: Array<{ event: SystemEventName; label: string }> = [
@@ -89,7 +92,9 @@ export function StepTrigger({
               ? { type, event: 'wifiConnected' }
               : type === 'fileEvent'
                 ? { type, folderPath: '', events: ['created'], pattern: '*', recursive: true, stableForSeconds: 0, ignoreTemporary: true }
-                : {
+                : type === 'pluginEvent'
+                  ? { type, pluginId: '', triggerId: '' }
+                  : {
                     type: type as 'appOpens' | 'appCloses',
                     exeName: s.trigger.type === 'appOpens' || s.trigger.type === 'appCloses' ? s.trigger.exeName : '',
                     exePath: s.trigger.type === 'appOpens' || s.trigger.type === 'appCloses' ? s.trigger.exePath : null,
@@ -263,6 +268,13 @@ export function StepTrigger({
 
           {state.trigger.type === 'fileEvent' && (
             <FileEventFields
+              trigger={state.trigger}
+              onChange={(trigger) => setState((current) => ({ ...current, trigger }))}
+            />
+          )}
+
+          {state.trigger.type === 'pluginEvent' && (
+            <PluginTriggerFields
               trigger={state.trigger}
               onChange={(trigger) => setState((current) => ({ ...current, trigger }))}
             />

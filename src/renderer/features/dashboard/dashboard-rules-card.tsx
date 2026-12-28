@@ -42,6 +42,7 @@ function describeTrigger(rule: RuleRow): string {
   if (trigger.type === 'battery') return `Battery · ${trigger.thresholds.length} condition${trigger.thresholds.length === 1 ? '' : 's'}`
   if (trigger.type === 'systemEvent') return `System · ${trigger.event}`
   if (trigger.type === 'fileEvent') return `File · ${trigger.events.join(', ')} in ${trigger.folderPath || 'a folder'}`
+  if (trigger.type === 'pluginEvent') return `Plug-in · ${trigger.pluginId}.${trigger.triggerId}`
   const appName = trigger.displayName || trigger.exeName.replace(/\.exe$/i, '')
   return `When ${appName} ${trigger.type === 'appOpens' ? 'opens' : 'closes'}`
 }

@@ -9,7 +9,7 @@ export const CURRENT_RELAY_RULE_SCHEMA_VERSION = 10
 export type AppTriggerWatch = 'appOpens' | 'appCloses'
 
 export interface RuleTriggerBase {
-  type: AppTriggerWatch | 'time' | 'battery' | 'systemEvent' | 'fileEvent'
+  type: AppTriggerWatch | 'time' | 'battery' | 'systemEvent' | 'fileEvent' | 'pluginEvent'
   cooldownSeconds?: number
 }
 
@@ -151,6 +151,12 @@ export interface FileEventTrigger extends RuleTriggerBase {
   ignoreTemporary: boolean
 }
 
+export interface PluginEventTrigger extends RuleTriggerBase {
+  type: 'pluginEvent'
+  pluginId: string
+  triggerId: string
+}
+
 export interface BatterySnapshot {
   percent: number
   minutesRemaining: number | null
@@ -166,7 +172,7 @@ export interface BatteryDetails {
   fullChargeCapacityMwh: number | null
 }
 
-export type RuleTrigger = AppTrigger | TimeTriggerOnce | TimeTriggerDaily | TimeTriggerWeekly | TimeTriggerMonthly | TimeTriggerInterval | TimeTriggerSolar | BatteryTrigger | SystemEventTrigger | FileEventTrigger
+export type RuleTrigger = AppTrigger | TimeTriggerOnce | TimeTriggerDaily | TimeTriggerWeekly | TimeTriggerMonthly | TimeTriggerInterval | TimeTriggerSolar | BatteryTrigger | SystemEventTrigger | FileEventTrigger | PluginEventTrigger
 
 /** Conditions are evaluated against a fresh runtime snapshot immediately before a trigger runs. */
 export type RuleCondition =
@@ -346,8 +352,16 @@ export interface FlowAction {
   execution?: ActionExecutionOptions
 }
 
+export interface PluginAction {
+  type: 'pluginAction'
+  pluginId: string
+  actionId: string
+  params?: Record<string, string | number | boolean>
+  execution?: ActionExecutionOptions
+}
+
 export type RuleAction = StartAppAction | CloseAppAction | RunCommandAction | WaitAction | NotifyAction
-  | SystemAction | WindowAction | ProcessAction | FileWebAction | PromptAction | FlowAction
+  | SystemAction | WindowAction | ProcessAction | FileWebAction | PromptAction | FlowAction | PluginAction
 export type PlatformAction = SystemAction | WindowAction | ProcessAction | FileWebAction | PromptAction
 
 /** Runtime-detected operations shown by the builder on this machine. */
@@ -726,4 +740,82 @@ export interface Counts {
   on: number
   off: number
   broken: number
+}
+
+export type PluginPermission = 'notifications' | 'network' | 'rules' | 'triggers' | 'storage' | 'shell'
+
+export interface PluginActionParam {
+  key: string
+  label: string
+  type: 'text' | 'number' | 'boolean'
+  defaultValue?: string | number | boolean
+  placeholder?: string
+  required?: boolean
+}
+
+export interface PluginActionDef {
+  id: string
+  name: string
+  description?: string
+  params?: PluginActionParam[]
+}
+
+export interface PluginTriggerDef {
+  id: string
+  name: string
+  description?: string
+}
+
+export interface PluginCommandDef {
+  id: string
+  name: string
+  description?: string
+}
+
+export interface PluginManifest {
+  id: string
+  name: string
+  version: string
+  author?: string
+  description: string
+  entry?: string
+  homepage?: string
+  permissions: PluginPermission[]
+  actions: PluginActionDef[]
+  triggers: PluginTriggerDef[]
+  commands: PluginCommandDef[]
+  code?: string
+}
+
+export interface InstalledPlugin {
+  manifest: PluginManifest
+  enabled: boolean
+  installedAt: number
+  updatedAt: number
+  directory: string
+  sourcePath: string | null
+  status: 'active' | 'disabled' | 'error'
+  lastError: string | null
+  lastRunAt: number | null
+}
+
+export interface PluginReview {
+  manifest: PluginManifest
+  codePreview: string
+  sourceKind: 'folder' | 'manifest' | 'bundle' | 'script'
+  sourcePath: string
+  existingPlugin: boolean
+  warnings: string[]
+}
+
+export interface PluginExecutionResult {
+  ok: boolean
+  message?: string
+  data?: unknown
+}
+
+export interface CreatePluginInput {
+  manifest: Omit<PluginManifest, 'entry' | 'code'>
+  code: string
+  enableAfterCreate?: boolean
 }

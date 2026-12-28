@@ -6,7 +6,7 @@ import { Input } from './ui/input'
 import { Button } from './ui/button'
 import { toast } from 'sonner'
 import type { RulePreview } from '../../shared/ipc/contract'
-import type { ModeRow, RuleRow } from '@shared/types/domain'
+import type { InstalledPlugin, ModeRow, RuleRow } from '@shared/types/domain'
 import { acceleratorMatches, matchesCommandQuery } from '../lib/command-search'
 
 type CommandItem = { id: string; label: string; detail: string; run: () => Promise<void> | void }
@@ -17,6 +17,7 @@ export function CommandPalette(): JSX.Element {
   const [query, setQuery] = useState('')
   const [rules, setRules] = useState<RuleRow[]>([])
   const [modes, setModes] = useState<ModeRow[]>([])
+  const [plugins, setPlugins] = useState<InstalledPlugin[]>([])
   const [hotkey, setHotkey] = useState('Control+K')
   const [activeIndex, setActiveIndex] = useState(0)
   const [runReview, setRunReview] = useState<{ rule: RuleRow; preview: RulePreview } | null>(null)
@@ -48,9 +49,10 @@ export function CommandPalette(): JSX.Element {
     if (!open) return
     setQuery('')
     setActiveIndex(0)
-    void Promise.all([window.api.rulesList(), window.api.modesList()]).then(([ruleResult, modeResult]) => {
+    void Promise.all([window.api.rulesList(), window.api.modesList(), window.api.pluginsList()]).then(([ruleResult, modeResult, pluginResult]) => {
       if (ruleResult.ok) setRules(ruleResult.data ?? [])
       if (modeResult.ok) setModes(modeResult.data ?? [])
+      if (pluginResult.ok) setPlugins(pluginResult.data ?? [])
     }).catch((error: unknown) => toast.error('Could not load commands', { description: error instanceof Error ? error.message : String(error) }))
   }, [open])
 
@@ -62,12 +64,26 @@ export function CommandPalette(): JSX.Element {
       { id: 'nav:rules', label: 'Open rules', detail: 'Navigation', run: () => navigate('/rules') },
       { id: 'nav:templates', label: 'Open templates', detail: 'Navigation', run: () => navigate('/templates') },
       { id: 'nav:activity', label: 'Open activity', detail: 'Navigation', run: () => navigate('/activity') },
+      { id: 'nav:files', label: 'Open imported files', detail: 'Navigation', run: () => navigate('/files') },
+      { id: 'nav:plugins', label: 'Open plug-ins', detail: 'Navigation', run: () => navigate('/plugins') },
       { id: 'nav:settings', label: 'Open settings', detail: 'Navigation', run: () => navigate('/settings') }
     ]
+    const pluginItems: CommandItem[] = plugins
+      .filter((plugin) => plugin.enabled)
+      .flatMap((plugin) => plugin.manifest.commands.map((command) => ({
+        id: `plugin:${plugin.manifest.id}:${command.id}`,
+        label: `Plug-in · ${plugin.manifest.name}: ${command.name}`,
+        detail: 'Plug-in command',
+        run: async () => {
+          const res = await window.api.pluginsRunCommand(plugin.manifest.id, command.id)
+          if (!res.ok || !res.data?.ok) throw new Error(res.error ?? res.data?.message ?? 'Plug-in command failed')
+          toast.success(command.name, { description: res.data.message })
+        }
+      })))
     const modeItems: CommandItem[] = modes.map((mode) => ({ id: `mode:${mode.id}`, label: `${mode.active_order === null ? 'Enable' : 'Disable'} mode · ${mode.name}`, detail: 'Toggle mode', run: async () => { const result = await window.api.modesSetActive(mode.id, mode.active_order === null); if (!result.ok) throw new Error(result.error ?? 'Could not toggle mode') } }))
     const ruleItems: CommandItem[] = rules.map((rule) => ({ id: `rule:${rule.id}`, label: `Run · ${rule.name}`, detail: `${rule.enabled ? 'Enabled' : 'Disabled'} rule · ${rule.actions.length} action(s)`, run: () => undefined }))
-    return [...navigation, ...modeItems, ...ruleItems]
-  }, [modes, navigate, rules])
+    return [...navigation, ...pluginItems, ...modeItems, ...ruleItems]
+  }, [modes, navigate, plugins, rules])
   const filtered = items.filter((item) => matchesCommandQuery(item.label, item.detail, query)).slice(0, 12)
 
   const choose = async (item: CommandItem): Promise<void> => {

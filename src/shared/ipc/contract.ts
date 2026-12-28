@@ -7,7 +7,7 @@
  * `input-schemas.ts`, which only the main process imports.
  */
 
-import type { AppSettings, ActivityEntry, AppListItem, BatteryDetails, BatterySnapshot, Counts, CreateModeInput, CreateUserTemplateInput, DeleteUndoPayload, EngineState, ImportedFileRow, ImportResultPayload, ImportReview, ModeRow, NotificationButton, PlatformActionCapabilities, ProcessInfo, RuleAction, RuleCondition, RuleFailurePayload, RuleFiredPayload, RuleHistoryEntry, RulePausedPayload, RuleRow, RuleTrigger, TemplateRequirementStatus, UserTemplateRow } from '../types/domain'
+import type { AppSettings, ActivityEntry, AppListItem, BatteryDetails, BatterySnapshot, Counts, CreateModeInput, CreatePluginInput, CreateUserTemplateInput, DeleteUndoPayload, EngineState, ImportedFileRow, ImportResultPayload, ImportReview, InstalledPlugin, ModeRow, NotificationButton, PlatformActionCapabilities, PluginExecutionResult, PluginReview, ProcessInfo, RuleAction, RuleCondition, RuleFailurePayload, RuleFiredPayload, RuleHistoryEntry, RulePausedPayload, RuleRow, RuleTrigger, TemplateRequirementStatus, UserTemplateRow } from '../types/domain'
 
 export const IPC = {
   // Queries
@@ -60,6 +60,16 @@ export const IPC = {
   FILES_REVIEW: 'files:review',
   FILES_EXPORT_PACK: 'files:exportPack',
   EXPORT_RULES: 'files:export',
+  // Plugins
+  PLUGINS_LIST: 'plugins:list',
+  PLUGINS_BROWSE: 'plugins:browse',
+  PLUGINS_REVIEW: 'plugins:review',
+  PLUGINS_INSTALL_FILE: 'plugins:installFile',
+  PLUGINS_CREATE: 'plugins:create',
+  PLUGINS_SET_ENABLED: 'plugins:setEnabled',
+  PLUGINS_DELETE: 'plugins:delete',
+  PLUGINS_RUN_COMMAND: 'plugins:runCommand',
+  PLUGINS_OPEN_DIR: 'plugins:openDir',
   // App picker (F6)
   PROCESSES_RUNNING: 'apps:running',
   APPS_INSTALLED: 'apps:installed',
@@ -89,6 +99,7 @@ export const IPC = {
   EVENT_NOTIFICATION: 'event:notification',
   EVENT_WINDOW_MAXIMIZED: 'event:windowMaximized',
   EVENT_WINDOW_STATE: 'win:state',
+  EVENT_PLUGINS_CHANGED: 'event:pluginsChanged',
   ONBOARDING_DONE: 'onboarding:done'
 } as const
 
@@ -223,5 +234,15 @@ export interface WindowApi {
   onUndoDelete: (cb: (p: DeleteUndoPayload) => void) => () => void
   onEngineState: (cb: (p: EngineState) => void) => () => void
   onNotification: (cb: (p: AppNotificationPayload) => void) => () => void
+  onPluginsChanged: (cb: (plugins: InstalledPlugin[]) => void) => () => void
+  pluginsList: () => Promise<IpcResult<InstalledPlugin[]>>
+  pluginsBrowse: (kind: 'file' | 'folder') => Promise<IpcResult<string | null>>
+  pluginsReview: (path: string) => Promise<IpcResult<PluginReview>>
+  pluginsInstallFile: (path: string, enableAfterInstall: boolean) => Promise<IpcResult<InstalledPlugin>>
+  pluginsCreate: (input: CreatePluginInput) => Promise<IpcResult<InstalledPlugin>>
+  pluginsSetEnabled: (id: string, enabled: boolean) => Promise<IpcResult<InstalledPlugin>>
+  pluginsDelete: (id: string) => Promise<IpcResult<void>>
+  pluginsRunCommand: (pluginId: string, commandId: string) => Promise<IpcResult<PluginExecutionResult>>
+  pluginsOpenDir: (pluginId?: string) => Promise<IpcResult<{ path: string }>>
   onboardingDone: () => Promise<IpcResult<void>>
 }
