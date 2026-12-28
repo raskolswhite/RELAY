@@ -48,19 +48,9 @@ New features, a signed installer, published updates and wider hardware testing. 
 
 ## Developers, come build with us
 
-Contributions are openly welcome. Report a bug, suggest a feature or send a pull request. We'd especially love help with:
-
-- Testing on Windows 10/11, multiple monitors and sleep/resume
-- Accessibility reviews
-- Finishing the Spanish translation
+Contributions are openly welcome. Report a bug, suggest a feature, or send a pull request.
 
 Relay is built with TypeScript, Electron, React and SQLite. Start with the [code structure](docs/structure.md).
-
-```bash
-npm install
-npm run test:e2e    # automation tests
-npm run test:shell  # window smoke tests
-```
 
 ## Thank you
 
@@ -68,4 +58,4 @@ To everyone who tests Relay, reports a bug, shares an idea, writes code or simpl
 
 ## License
 
-APACHE 
+ Apache License
