@@ -69,16 +69,26 @@ module.exports = {
 `
 
 export const PLUGIN_HOVER_SUMMARY = [
-  'Create a Relay plug-in in two files inside a folder (or a single .js file with a @relay-plugin header):',
-  '1. relay-plugin.json — declares id, name, version, description, permissions (notifications, triggers, rules, storage, network, shell), plus actions, triggers, and commands.',
-  '2. index.js — CommonJS module exporting onLoad(relay), onUnload(relay), actions: { ... }, and commands: { ... }.',
-  'Inside handlers, call relay.notify(), relay.emitTrigger(), relay.runRule(), relay.storage, relay.http, or relay.exec() according to declared permissions.'
+  'A plug-in is a folder containing two files, or a single .js file with a @relay-plugin header.',
+  '',
+  '1. relay-plugin.json describes the plug-in: ID, name, version, description, permissions, actions, triggers, and commands.',
+  '',
+  '2. index.js is a CommonJS module that exports onLoad(relay), onUnload(relay), actions, and commands.',
+  '',
+  '3. Declare a permission for each capability you use:',
+  '',
+  'Permission | API',
+  'notifications | relay.notify()',
+  'triggers | relay.emitTrigger()',
+  'rules | relay.runRule()',
+  'storage | relay.storage',
+  'network | relay.http',
+  'shell | relay.exec()'
 ].join('\n')
 
 export const PLUGIN_CREATION_GUIDE = `# How to Create a Relay Plug-in
 
-Plug-ins add third-party, original, or custom features to Relay without modifying Relay's core codebase.
-Note: Third-party plug-ins are not maintained or managed by Relay's official developers.
+Extend Relay with custom triggers, rule actions, and commands.
 
 ## Option A: Two-file folder (relay-plugin.json + index.js)
 

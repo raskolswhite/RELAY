@@ -127,10 +127,10 @@ export function Plugins(): JSX.Element {
               align="start"
               className="max-w-md whitespace-pre-wrap rounded-xl border border-border bg-popover p-3.5 text-left text-xs leading-relaxed text-popover-foreground shadow-lg"
             >
-              <p className="mb-1.5 font-semibold text-foreground">How to create a Relay plug-in</p>
+              <p className="mb-1.5 font-semibold text-foreground">Create a plug-in</p>
               <p className="text-muted-foreground">{PLUGIN_HOVER_SUMMARY}</p>
               <p className="mt-2 font-medium text-primary">
-                {copiedGuide ? 'Copied full guide & starter code!' : 'Click icon to copy full guide & starter code'}
+                {copiedGuide ? 'Copied full guide & starter code!' : 'Select the info icon to copy the full guide and starter code.'}
               </p>
             </TooltipContent>
           </Tooltip>
@@ -142,7 +142,7 @@ export function Plugins(): JSX.Element {
       <div className="pr-12">
         <PageHeader
           title="Plug-ins"
-          description="Third-party, original, and custom features that connect into Relay without being maintained or managed by Relay’s official developers."
+          description="Extend Relay with custom triggers, rule actions, and commands."
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => void openPluginsFolder()}>
@@ -159,7 +159,7 @@ export function Plugins(): JSX.Element {
       <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
         <p>
-          <span className="font-medium text-foreground">Third-party extensions:</span> Plug-ins run independently from Relay’s core features and are not maintained or managed by Relay’s official developers. Original and custom actions, triggers, and commands connect through this system.
+          <span className="font-medium text-foreground">Install only plug-ins you trust.</span> Plug-ins are not developed, reviewed, or supported by the Relay team. They can access your data and system, so check the source and requested permissions before adding one. Use them at your own risk.
         </p>
       </div>
 
@@ -168,8 +168,8 @@ export function Plugins(): JSX.Element {
       {!loading && plugins.length === 0 ? (
         <EmptyState
           icon={Puzzle}
-          title="No plug-ins added yet"
-          description="Plug-ins add third-party, original, and custom features that are not maintained or managed by Relay’s official developers. Custom triggers, rule actions, and tools connect through here."
+          title="No plug-ins installed"
+          description="Add a plug-in from your computer, or create your own using the guide at the top right."
           action={
             <Button onClick={() => setAddOpen(true)}>
               <Plus className="mr-2 h-4 w-4" aria-hidden /> Add your first plug-in
