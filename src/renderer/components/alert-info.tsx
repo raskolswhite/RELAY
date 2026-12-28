@@ -11,13 +11,13 @@ interface AlertInfoProps {
 
 /** Warning/info alert (registry alert-27, adapted per spec §10.2). */
 function AlertInfo({ title = 'All good', description, action, className, variant = 'default' }: AlertInfoProps): React.ReactElement {
-  const baseStyles = 'border-none bg-green-600 text-white dark:bg-green-400 dark:text-black'
-  const destructiveStyles = 'border-none bg-destructive dark:bg-destructive/80 text-white'
+  const baseStyles = 'border-none bg-success text-success-foreground'
+  const destructiveStyles = 'border-none bg-destructive dark:bg-destructive/80 text-destructive-foreground'
   return (
     <Alert className={`${variant === 'destructive' ? destructiveStyles : baseStyles} ${className ?? ''}`} role={variant === 'destructive' ? 'alert' : 'status'}>
       {variant === 'destructive' ? <AlertCircle className="size-4" /> : <CheckCircle2 className="size-4" />}
       <AlertTitle>{title}</AlertTitle>
-      <AlertDescription className="text-white/80 dark:text-black/70">{description}</AlertDescription>
+      <AlertDescription className={variant === 'destructive' ? 'text-destructive-foreground/80' : 'text-success-foreground/80'}>{description}</AlertDescription>
       {action && <div className="ml-auto">{action}</div>}
     </Alert>
   )

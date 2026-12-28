@@ -14,6 +14,16 @@
     {
       "from": "resources",
       "to": "resources"
+    },
+    {
+      "from": "resources/app.ico",
+      "to": "RELAY.ico"
+    }
+  ],
+  "extraFiles": [
+    {
+      "from": "resources/relay.cmd",
+      "to": "relay.cmd"
     }
   ],
   "asarUnpack": [
@@ -21,13 +31,13 @@
     "**/node_modules/ps-list/**"
   ],
   "win": {
+    "icon": "resources/app.ico",
     "target": [
       {
         "target": "nsis",
         "arch": ["x64"]
       }
-    ],
-    "icon": "resources/app.ico"
+    ]
   },
   "nsis": {
     "oneClick": true,
@@ -35,6 +45,7 @@
     "deleteAppDataOnUninstall": false,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "Relay"
+    "shortcutName": "Relay",
+    "include": "resources/installer.nsh"
   }
 }

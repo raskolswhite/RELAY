@@ -1,31 +1,77 @@
-# Relay — Product Requirements (v0.1)
+# Relay — Product Requirements
 
-> Note: The PRD file as delivered (`PRD.MD` in the repository root) was empty.
-> The feature descriptions F1–F14 referenced by the implementation specification
-> are defined by that PRD. Because the source document is empty, this file
-> records only the in-scope feature list from the implementation specification
-> (Section 3) so the docs stay consistent with what is actually built.
+**Status:** Windows desktop MVP. Phases A–G are implemented and verified. Phase H includes opt-in, feed-gated update checks and an NSIS uninstall handoff for pending undo state and the sign-in startup entry. Current verification passes production build, typecheck, 155 unit tests, 27 A4 harness cases, 9 Electron shell checks, and the unsigned installer checksum. One standard-user install/uninstall smoke and a five-minute idle sample pass on this host; the 24-hour soak, Windows hardware matrix, signing, published updates, pending-undo prompt, and live assistive-technology review remain open release gates.
 
-## In-scope features (per implementation specification)
+## Product summary
 
-| ID | Name | Scope |
-| --- | --- | --- |
-| F1 | Rules list, test run | Implement (P0). Run-now-if-open default off. |
-| F2 | Rule builder with live sentence preview and auto-naming | Implement (P0). |
-| F3 | App-opens/app-closes triggers; run-if-already-open (default off); time trigger (limited) | Implement. Windows-login and network-change triggers: not implemented. |
-| F4 | Trigger matching by executable name, all instances | Implement (P0). |
-| F5 | Actions: startApp, closeApp, runCommand, wait, notify | Implement (P0). |
-| F6 | App picker (Running / Installed / Browse) | Implement (P0). |
-| F7 | Reverse behavior (undo on close, owned processes) | Implement (P0). |
-| F8 | Failure handling, pausing, loop protection | Implement (P0). |
-| F9 | Activity log | Implement (P0). |
-| F10 | Templates (one: Run a VPN only while a browser is open) | Implement. |
-| F11 | Settings | Implement. |
-| F12 | Onboarding (skippable, three steps) | Implement. |
-| F13 | Tray, autostart, pause-all | Implement (P0). |
-| F14 | Task Scheduler XML import; Relay rule export/import | Implement. |
+Relay is a local Windows desktop automation app. A user defines a rule that watches for an application, scheduled time, or battery event, then performs an ordered sequence of app, script, wait, or notification actions. Relay keeps rules and activity data on the device in SQLite and lets the user manage the app from its desktop window or system tray.
 
-## Non-goals (per implementation specification overrides)
+The current build implements Phases A–G, including persisted mode stacks, the built-in template gallery, organization and panic controls, dashboard widgets, activity export, history and backups, reviewed imports and packs, a command palette, accessibility and appearance settings, a language framework, and opt-in network features. Phase H adds an automatic-updates setting that defaults off, package-time update-feed configuration, and an uninstall restore prompt that runs before NSIS removes Relay. The unsigned installer has passed a standard-user install and quiet-uninstall smoke on one Windows host; the installed-app preflight, startup-entry cleanup, and artifact checksum passed. A five-minute idle sample averaged 0.2802% CPU on that host. The raw measurements, verification status, and release-owner handoffs are recorded in `docs/progress.md` and `docs/release-handoff.md`. The 24-hour soak, Windows 10/11 hardware matrix, pending-undo prompt, live assistive-technology review, signed installer, and published update remain unverified.
 
-Cloud, accounts, sync, macOS, Linux, UI automation, macros, telemetry,
-analytics, crash reporting, update checks, and any network requests.
+## Users and need
+
+Relay is for Windows users who repeatedly open or close the same set of apps, or run the same commands at predictable times. They need a visible, editable automation that persists between launches and can be paused or inspected without maintaining a separate script for every routine.
+
+## Current implemented scope
+
+The following is the scope of the current codebase, rather than the complete master-guide target:
+
+| Area | Implemented behavior |
+| --- | --- |
+| Rule management | Create, edit, enable, disable, soft-delete, restore, pin, and reorder rules. The list and dashboard show rule state. |
+| Triggers | Watch app open/close events using executable-name, full-path, window-title, command-line, app-ID, or saved-group selectors with case-insensitive `*` and `?` wildcards; preserve first-matching-open/last-matching-close behavior across process instances. Schedule once, daily, weekly, monthly, interval, sunrise, or sunset runs with time zones, optional date limits, and bounded catch-up. Monitor battery and Wi-Fi, USB, lock, sleep, idle, sign-in, monitor, and folder/file events. Rules can also be launched from the tray, global hotkeys, desktop/Start shortcuts, the Relay executable's `run` command, or a `relay://run/` link. |
+| Actions | Start or close apps (including currently running members of a saved app group), run `.exe`, `.bat`, `.cmd`, `.ps1`, `.py`, or `.vbs` programs, wait, and show notifications. Phase E adds Windows power-plan, output volume/mute, microphone mute, appearance, wallpaper, supported-display brightness, and keep-awake controls; sleep/hibernate/lock and cancelable shutdown/restart; Relay and verified external-window controls; open-on-monitor; protected process pause/resume/priority/affinity/memory trim/close; previewed file copy/move/Recycle Bin/backup/temp cleanup; clipboard/log; message/choice/speech/opt-in keyboard input; and nested flow actions. Each operation is shown only when its adapter reports support. |
+| Modes and templates | Create persisted modes from reversible settings, preview without effects, activate/deactivate with undo, compose a mode stack, optionally bind an inactive mode to a global hotkey, and control modes from the tray/dashboard. A searchable gallery contains twenty parameterized built-ins with typed slots and feature requirements; requirements are rechecked at activation. Rule templates default to Ask First. The original browser/VPN template remains available. |
+| Engine | Use Windows process start/stop events with snapshot reconciliation and configured-interval polling fallback; poll battery/system changes; watch configured folders; run matching rules; track processes started by rules; log outcomes; pause repeatedly failing rules; and guard against simple loops. Actions support retries, timeouts, and stop/continue/skip-rest failure policies, with stop as the legacy default. Typed built-in and user placeholders validate when rules are saved and resolve in Preview and at runtime. A shared notification engine supports urgency, sounds, buttons, quiet hours, per-rule settings, and logged in-app fallback; Ask First defaults to Skip on timeout and supports per-app 30-day suppression. Reversible actions save snapshots and undo in reverse order with compare-before-restore; startup recovery reconciles process records. A separate, fixed-allow-list administrator helper handles supported elevated operations while Relay stays unelevated. Save-time conflict reporting, priority locks, protected targets, graceful-close confirmation, and per-rule permission summaries guard effects. |
+| Data | Store rules, settings, activity, owned processes, imported-file records, user templates, and modes in a local SQLite database. Database migrations are tracked with SQLite `user_version`; persisted rows carry a record schema version. App groups and rule/mode hotkeys are versioned and migrated. |
+| Import/export | Import Task Scheduler XML and Relay JSON as disabled rules; review each imported rule's actions, commands, scripts, administrator needs, and permission summary before selection. `.relaypack` files bundle rules, modes, templates, app groups, and user variables for local file sharing. Settings and activity can be exported; portable settings exports omit the API token and disable local network features. |
+| App shell | Dashboard, rules, builder, activity, template gallery and mode manager, imported files, settings, onboarding, notifications, a command palette, system tray controls, and a frameless desktop window. Dashboard widgets can be shown, hidden, and reordered; status cards include next scheduled runs and rule health. Rules support folders, tags, search, sort, bulk changes, priority, pinning, and snooze. |
+| Local settings | Theme, accent, density, text scale, high contrast, reduced motion, tray icon style, language selection (English and Spanish framework), launch-at-login, start minimized, opt-in automatic updates, polling interval, close delay, notification preferences, user variables, app groups, undo/log retention, global pause, dashboard layout, shortcuts, local API, and webhook consent. API, webhook, and automatic updates default off. |
+| Optional network features | A bearer-token API binds to IPv4 loopback at `127.0.0.1:47831`, supports rule inspection and enabled-rule runs, and has no CORS or proxy routes. Webhooks require a separate setting, HTTPS URLs, no redirects, and a bounded request timeout. Neither feature is enabled by default. |
+
+Current Relay JSON files are versioned at the file and rule level. The database migration adds `schema_version` to each persisted table without dropping old rows. See `docs/progress.md` for implementation status and evidence.
+
+## Current limitations
+
+- Preview calls each registered action's simulation and lists its expected effects without executing actions or writing activity. A separate “Run for real” flow asks for confirmation and then runs the trigger actions once; actions configured for a watched-app close remain scheduled for that close event.
+- App matching and groups are implemented. Window titles are sampled in the background and can lag a few seconds; packaged-app IDs depend on Windows package metadata and Start Menu shortcut availability. CLI calls use exact case-insensitive rule-name matching; duplicate names are logged as ambiguous.
+- System and folder events use Windows APIs and polling/watchers; actual USB, monitor, Wi-Fi, sleep, and sign-in behavior still requires live hardware/OS regression. Mode stack undo snapshots are scoped to the current Windows boot. After restart, Relay clears stale active modes instead of applying expired snapshots to potentially changed system state.
+- Elevated script output and exit status are recorded through the separate administrator helper; the UAC dialog itself is Windows-controlled, while Relay's preview lists the target, resolved argv, timeout, and administrator request.
+- Phase E's supported action catalog is implemented. Wi-Fi adapter and Bluetooth radio controls are shown only for devices detected on this Windows PC; changes can request administrator approval and undo checks the state before restoring it. Refresh-rate choices appear only when Windows reports supported modes for the display's current resolution; Relay tests a mode before applying it and guards undo against a later change. Focus Assist and default audio-device switching remain hidden because Relay has no verified stable Windows control for them. Actual radio and display-mode mutation still need live Windows hardware validation.
+- Mode actions are restricted to reversible settings, and a mode cannot be edited or deleted while active. Active stack snapshots are not restored across reboot because external settings may have changed while Relay was closed.
+- File backup uses a fixed-argument Robocopy wrapper on Windows; partial results are reported and left available for review. Recycle and temp cleanup use the Recycle Bin, and matched paths are previewed first.
+- The A4 master harness covers deterministic engine and platform-action flows. Run it with `npm run test:e2e`; run the actual Electron window smoke checks with `npm run test:shell`. All 9 shell checks pass on this Windows host in its normal process environment. A restricted sandbox launch can still fail before Electron starts with `0x80000003`; that sandbox result is not representative of the normal desktop run.
+- Windows process start/stop events trigger snapshot reconciliation where the provider is available; polling remains the fallback, with a five-second reconciliation heartbeat during event delivery. Unit tests cover the event-refresh seam and fallback. On this host a standard-user WMI registration probe returned `Access denied`. The installed post-optimization package averaged 0.2802% CPU during a five-minute idle sample; a 24-hour CPU/memory soak and live retention-expiry run remain unmeasured.
+- The A4 harness and unit suite pass, but the full Windows 10/11, standard-user, multi-monitor, sleep/resume, DST, and elevated-target regression matrix has not been run.
+- The per-user NSIS installer is built locally as `release/1.0.0/Relay Setup 1.0.0.exe`. It installed and passed a quiet-uninstall smoke as a standard user on this host, including app preflight and removal of a seeded test startup value. The test did not contain pending undo state, so the interactive restore/keep/cancel dialog remains unverified. Signing and feed configuration are supplied to the packaging script through protected environment variables; a feed requires an identified Windows publisher and signing credential. The unsigned local build may use `RELAY_DISABLE_EXE_RESOURCE_EDITING=1` on this host, in which case executable icon/resource editing is skipped.
+- Onboarding now covers rules, modes, templates, preview, and Stop Everything; action cards show operation-specific help. See [CHANGELOG.md](../CHANGELOG.md) for current unreleased scope. The Electron smoke suite passes; live assistive-technology review remains open.
+- The exact Windows performance, regression, installer, signing, and update follow-up is listed in [release-handoff.md](release-handoff.md).
+
+## Master-guide target
+
+The roadmap expands Relay through the master guide's phases:
+
+1. **Safety and data foundation:** synchronized requirements, versioned data, shared trigger/condition/action registries, non-destructive preview, test harness, immediate startup-setting updates.
+2. **Reliable engine:** retries, variables, unified notifications, confirmation, snapshot/undo, restart recovery, separated elevation, conflict handling, and safety controls.
+3. **Requested capabilities:** command/script actions, full builder parity, and battery triggers.
+4. **Triggers and conditions:** app groups and Store/UWP IDs, calendar and solar schedules, Wi-Fi/USB/lock/sleep/idle/sign-in/monitor and file events, global hotkeys and shortcuts. This phase is implemented; live OS regression remains part of release validation.
+5. **Action catalog:** system settings, windows/desktops, processes, files/web, prompts, and flow control. Implemented; live radio/display mutation checks remain for release validation.
+6. **Modes and templates:** operating modes, parameterized templates, and a template gallery. Implemented and verified; see the current scope table and progress ledger.
+7. **Control and personalization:** implemented and verified through unit tests, the A4 harness, production build, and source-based manual reviews. Translation coverage is partial: English and Spanish catalogs currently cover navigation, notifications, and selected settings labels rather than the entire UI.
+8. **Release readiness:** onboarding and action help are improved and a changelog is present. Automated build and regression gates pass, the unsigned local installer was generated and smoke-tested, and a five-minute idle sample met the average CPU target. The 24-hour soak, full Windows regression matrix, pending-undo uninstall prompt, signing/update integration, and live assistive-technology review remain open.
+
+Network features remain off by default, and imported rules remain disabled until a user enables them. The API is restricted to loopback; webhooks can send configured data to a user-selected HTTPS endpoint after explicit opt-in. Cloud accounts, sync, telemetry, and analytics are outside this product scope.
+
+## Product requirements
+
+- A user can create a rule using supported triggers and actions and see its enabled, paused, and error state.
+- Rules, settings, imports, and activity survive app restarts and schema migrations preserve existing user data.
+- The engine reports trigger/action outcomes in the activity log and does not silently enable imported rules.
+- The app exposes explicit controls for pausing rules and changing startup behavior.
+- New trigger, condition, and action types follow the shared registry and lifecycle contract established in the roadmap.
+- Potentially destructive operations and external effects receive the safety, preview, confirmation, and undo behavior specified by the relevant master-guide phase.
+- The application works as a Windows desktop app with a tray entry point. Later release requirements target supported Windows 10/11 environments.
+
+## Out of scope
+
+Cloud-managed accounts and sync, macOS and Linux support, telemetry, and analytics are out of scope. Broad UI automation is outside scope. The limited E5 keyboard action sends configured keys only when the user explicitly enables it and confirms the focused window at run time.

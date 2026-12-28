@@ -12,8 +12,8 @@ import type { RuleAction, RuleRow } from '../../../../src/shared/types/domain'
  * Uses an in-memory SQLite database; no Electron imports, no watcher timers.
  */
 
-/** Invalid executable name (quote is not allowed) -> closeApp fails without spawning anything. */
-const FAILING_ACTION: RuleAction = { type: 'closeApp', exeName: 'bad"name.exe', mode: 'graceful', runAsAdmin: false }
+/** Missing but well-formed executable -> runCommand fails before spawning anything. */
+const FAILING_ACTION: RuleAction = { type: 'runCommand', exePath: 'C:\\missing\\relay-failure-probe.exe', args: [], windowMode: 'normal', runAsAdmin: false }
 /** notify succeeds immediately and only invokes the injected callback. */
 const SUCCEEDING_ACTION: RuleAction = { type: 'notify', text: 'hello' }
 
@@ -102,7 +102,7 @@ describe('engine runner events', () => {
     expect(emitted.failed).toHaveLength(1)
     expect(emitted.failed[0].ruleId).toBe(rule.id)
     expect(emitted.failed[0].ruleName).toBe('Rule')
-    expect(emitted.failed[0].message).toContain('Invalid executable name')
+    expect(emitted.failed[0].message).toContain('Program file not found')
     expect(emitted.failed[0].fix).toBeNull()
     expect(rules.get(rule.id)?.status).toBe('errored')
     expect(rules.get(rule.id)?.consecutive_failures).toBe(1)
@@ -118,6 +118,41 @@ describe('engine runner events', () => {
     expect(emitted.notified).toHaveLength(0) // notify was skipped, not executed
     const skipped = activity.list(1, 50).entries.filter((e) => e.result === 'skipped')
     expect(skipped.length).toBe(1)
+  })
+
+  it('retries the selected action, then continues after its configured failure', async () => {
+    const rule = makeRule([
+      { ...FAILING_ACTION, execution: { retryCount: 1, failurePolicy: 'continue' } },
+      SUCCEEDING_ACTION
+    ])
+    const runner = makeRunner()
+
+    expect(await runner.run(rule, 'retry harness')).toBe(false)
+    expect(emitted.notified).toEqual(['hello'])
+    const entries = activity.list(1, 50).entries
+    expect(entries.filter((entry) => entry.action_type === 'runCommand' && entry.result === 'failed')).toHaveLength(2)
+    expect(entries.filter((entry) => entry.message.startsWith('Retrying action'))).toHaveLength(1)
+  })
+
+  it('times out an action and honors AbortSignal for a wait before continuing', async () => {
+    const rule = makeRule([
+      { type: 'wait', seconds: 5, execution: { timeoutMs: 100, failurePolicy: 'continue' } },
+      SUCCEEDING_ACTION
+    ])
+    const runner = makeRunner()
+
+    expect(await runner.run(rule, 'timeout harness')).toBe(false)
+    expect(emitted.notified).toEqual(['hello'])
+    expect(activity.list(1, 50).entries.some((entry) => entry.message.includes('timed out after 100 ms'))).toBe(true)
+  })
+
+  it('logs an actionable failure when a runtime-only placeholder is unavailable', async () => {
+    const rule = makeRule([{ type: 'notify', text: 'PID {trigger.pid}' }])
+    const runner = makeRunner()
+
+    expect(await runner.run(rule, 'manual run')).toBe(false)
+    expect(emitted.failed[0].message).toContain('Placeholder {trigger.pid} is not available for this run')
+    expect(activity.list(1, 20).entries.some((entry) => entry.suggested_fix?.includes('rule preview'))).toBe(true)
   })
 
   it('emits no fired/failed events for test runs', async () => {
@@ -218,7 +253,7 @@ describe('engine wiring', () => {
       name: 'Bad',
       enabled: true,
       trigger: { type: 'appOpens', exeName: 'watched.exe', exePath: null, displayName: null },
-      actions: [{ type: 'closeApp', exeName: 'bad"name.exe', mode: 'graceful', runAsAdmin: false }],
+      actions: [FAILING_ACTION],
       undoWhenClosed: false,
       reverseCloseMode: 'graceful',
       closeEvenIfNotStarted: false,
@@ -232,7 +267,7 @@ describe('engine wiring', () => {
 
     expect(fired).toEqual(['Good: watched.exe opened'])
     expect(failed).toHaveLength(1)
-    expect(failed[0]).toContain('Bad: Invalid executable name')
+    expect(failed[0]).toContain('Program file not found')
     expect(paused).toHaveLength(0)
   })
 })
@@ -240,6 +275,7 @@ describe('engine wiring', () => {
 describe('loop guard (spec §6.8)', () => {
   function rule(name: string, actions: RuleAction[], watches: string, type: 'appOpens' | 'appCloses'): RuleRow {
     return {
+      schema_version: 6,
       id: name,
       name,
       enabled: true,
@@ -251,8 +287,17 @@ describe('loop guard (spec §6.8)', () => {
       close_even_if_not_started: false,
       on_close_actions: [],
       run_if_already_open: false,
+      approval_mode: 'automatic',
+      priority: 0,
+      notification_override: null,
       source: 'manual',
       source_ref: null,
+      folder_id: null,
+      tags: [],
+      icon: null,
+      color: null,
+      pinned: false,
+      sort_order: 0,
       consecutive_failures: 0,
       enabled_at: null,
       active_since: null,
@@ -284,7 +329,7 @@ describe('loop guard (spec §6.8)', () => {
   })
 
   it('ignores runCommand edges (spec §6.8)', () => {
-    const a = rule('A', [{ type: 'runCommand', exePath: 'C:\\b.exe', hideWindow: false, runAsAdmin: false }], 'a.exe', 'appOpens')
+    const a = rule('A', [{ type: 'runCommand', exePath: 'C:\\b.exe', args: [], windowMode: 'normal', runAsAdmin: false }], 'a.exe', 'appOpens')
     const b = rule('B', [{ type: 'startApp', exePath: 'C:\\a.exe', windowMode: 'normal', runAsAdmin: false }], 'b.exe', 'appOpens')
 
     expect(detectCycle([a, b])).toBeNull()

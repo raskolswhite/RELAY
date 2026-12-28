@@ -70,6 +70,13 @@ export default {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		fontFamily: {
+				serif: [
+					'"Source Serif 4"',
+					'Cambria',
+					'Georgia',
+					'"Times New Roman"',
+					'serif'
+				],
   			sans: [
   				'-apple-system',
   				'BlinkMacSystemFont',
@@ -91,18 +98,28 @@ export default {
   					height: 'var(--radix-accordion-content-height)'
   				}
   			},
-  			'accordion-up': {
-  				from: {
-  					height: 'var(--radix-accordion-content-height)'
-  				},
-  				to: {
-  					height: '0'
-  				}
-  			}
-  		},
-  		animation: {
-  			'accordion-down': 'accordion-down 0.2s ease-out',
-  			'accordion-up': 'accordion-up 0.2s ease-out'
+			'accordion-up': {
+				from: {
+					height: 'var(--radix-accordion-content-height)'
+				},
+				to: {
+					height: '0'
+				}
+			},
+			'battery-details-down': {
+				from: { height: '0', opacity: '0' },
+				to: { height: 'var(--radix-collapsible-content-height)', opacity: '1' }
+			},
+			'battery-details-up': {
+				from: { height: 'var(--radix-collapsible-content-height)', opacity: '1' },
+				to: { height: '0', opacity: '0' }
+			}
+		},
+		animation: {
+			'accordion-down': 'accordion-down 0.2s ease-out',
+			'accordion-up': 'accordion-up 0.2s ease-out',
+			'battery-details-down': 'battery-details-down 0.24s cubic-bezier(0.2, 0.8, 0.2, 1)',
+			'battery-details-up': 'battery-details-up 0.18s cubic-bezier(0.4, 0, 1, 1)'
   		}
   	}
   },

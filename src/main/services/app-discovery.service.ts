@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, dialog, shell, BrowserWindow } from 'electron'
 import type { AppListItem, ProcessInfo } from '../../shared/types/domain'
+import { cachedUwpAppIdForPath } from './watcher.service'
+import { appIdFromShortcutArguments } from '../../shared/utils/app-matching'
 
 /** App discovery (F6, spec §10.4). */
 
@@ -13,7 +15,7 @@ export function queryWindowedProcesses(): Promise<ProcessInfo[]> {
     const script = `
       $out = @()
       Get-Process | Where-Object { $_.MainWindowTitle -ne '' -and $_.Path } | ForEach-Object {
-        $out += [pscustomobject]@{ name = $_.ProcessName + '.exe'; path = $_.Path; pid = $_.Id }
+        $out += [pscustomobject]@{ name = $_.ProcessName + '.exe'; path = $_.Path; pid = $_.Id; title = $_.MainWindowTitle }
       }
       $out | ConvertTo-Json -Compress
     `
@@ -30,7 +32,11 @@ export function queryWindowedProcesses(): Promise<ProcessInfo[]> {
       try {
         const parsed = JSON.parse(out || '[]')
         const arr = Array.isArray(parsed) ? parsed : [parsed]
-        resolve(arr.filter((p) => p && p.name && p.path).map((p) => ({ name: String(p.name), path: String(p.path), pid: Number(p.pid), hasWindow: true })))
+        resolve(arr.filter((p) => p && p.name && p.path).map((p) => ({
+          name: String(p.name), path: String(p.path), pid: Number(p.pid), hasWindow: true,
+          windowTitle: typeof p.title === 'string' ? p.title : null,
+          appId: cachedUwpAppIdForPath(String(p.path))
+        })))
       } catch {
         resolve([])
       }
@@ -73,8 +79,14 @@ export function listInstalledApps(): AppListItem[] {
   const seen = new Map<string, AppListItem>()
   for (const lnk of lnks) {
     try {
-      const link = shell.readShortcutLink(lnk)
-      const target = (link as unknown as { path: string }).path
+      const link = shell.readShortcutLink(lnk) as unknown as { path?: string; target?: string; args?: string }
+      const appId = appIdFromShortcutArguments(link.args ?? '')
+      if (appId) {
+        const item = { name: path.basename(lnk, '.lnk'), path: '', appId }
+        if (!seen.has(`app:${appId.toLowerCase()}`)) seen.set(`app:${appId.toLowerCase()}`, item)
+        continue
+      }
+      const target = link.target ?? link.path
       if (!target || !target.toLowerCase().endsWith('.exe') || !existsSync(target)) continue
       const key = target.toLowerCase()
       if (!seen.has(key)) {
@@ -86,6 +98,7 @@ export function listInstalledApps(): AppListItem[] {
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
+
 
 /** Browse tab: file dialog filtered to .exe (spec §10.4). */
 export async function browseForExe(): Promise<AppListItem | null> {

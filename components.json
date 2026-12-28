@@ -17,5 +17,8 @@
     "hooks": "@renderer/hooks",
     "lib": "@renderer/lib"
   },
-  "iconLibrary": "lucide"
+  "iconLibrary": "lucide",
+  "registries": {
+    "@react-bits": "https://reactbits.dev/r/{name}.json"
+  }
 }

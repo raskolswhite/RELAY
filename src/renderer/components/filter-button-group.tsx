@@ -1,5 +1,6 @@
 import { cn } from '../lib/utils'
-import { Button } from './ui/button'
+import { motion } from 'motion/react'
+import { useId } from 'react'
 
 const OPTIONS = [
   { value: 'all', label: 'All' },
@@ -13,30 +14,38 @@ interface FilterButtonGroupProps {
   onChange: (value: string) => void
 }
 
-/** Rules list filter (registry button-group-9, adapted per spec §10.2). */
+/** Rules list filter with animated sliding indicator. */
 function FilterButtonGroup({ value, onChange }: FilterButtonGroupProps): React.ReactElement {
+  const layoutId = useId()
+
   return (
-    <div className="inline-flex w-fit -space-x-px rounded-full shadow-xs rtl:space-x-reverse" role="group" aria-label="Filter rules">
-      {OPTIONS.map((option, index) => {
-        const isFirst = index === 0
-        const isLast = index === OPTIONS.length - 1
+    <div className="inline-flex items-center gap-0.5 rounded-lg bg-muted/50 p-1" role="group" aria-label="Filter rules">
+      {OPTIONS.map((option) => {
         const active = option.value === value
 
         return (
-          <Button
+          <button
             key={option.value}
-            variant="outline"
-            aria-pressed={active}
+            type="button"
+            role="radio"
+            aria-checked={active}
             className={cn(
-              'border-border/70 bg-background text-foreground hover:[&_svg]:text-muted-foreground h-7 gap-1.5 rounded-none px-2.5 text-[0.8rem] shadow-none focus-visible:z-10 sm:h-8 sm:gap-2 sm:px-3 sm:text-sm',
-              isFirst ? 'rounded-l-full' : '',
-              isLast ? 'rounded-r-full' : '',
-              active && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+              'relative z-10 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              active
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground/80'
             )}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
-          </Button>
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                className="absolute inset-0 rounded-md bg-background shadow-sm ring-1 ring-border/60"
+                transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }}
+              />
+            )}
+            <span className="relative">{option.label}</span>
+          </button>
         )
       })}
     </div>

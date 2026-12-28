@@ -1,5 +1,5 @@
 import { BrowserWindow } from 'electron'
-import { IpcInputSchemas } from '../../shared/ipc/contract'
+import { IpcInputSchemas } from '../../shared/ipc/input-schemas'
 
 export const UNDO_SECONDS = 10
 

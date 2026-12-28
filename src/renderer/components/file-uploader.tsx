@@ -2,11 +2,12 @@
 
 import * as React from "react"
 import { Card, CardContent, CardFooter, CardHeader } from "./ui/card"
+import { Button } from "./ui/button"
 import { CloudUpload, FileCode2, X } from "lucide-react"
 
 /**
  * Import dialog (registry file-upload-1, adapted per spec §10.2 and §9):
- * accepts only .xml (Task Scheduler export) and .relay.json (Relay export).
+ * accepts Task Scheduler XML, Relay rules JSON and declarative Relay packs.
  * In Electron the File object carries the full path via the `path` property.
  */
 
@@ -29,13 +30,13 @@ export interface FileUploaderProps {
 
 function isAccepted(name: string): boolean {
   const lower = name.toLowerCase()
-  return lower.endsWith(".xml") || lower.endsWith(".relay.json")
+  return lower.endsWith(".xml") || lower.endsWith(".relay.json") || lower.endsWith(".relaypack")
 }
 
 export function FileUploader({
   title = "Import a file",
-  description = "Upload a Windows Task Scheduler export (.xml) or a Relay rules export (.relay.json).",
-  acceptedLabel = "Task Scheduler .xml · Relay .relay.json",
+  description = "Review a Task Scheduler export, Relay rules file or Relay pack before importing.",
+  acceptedLabel = "Task Scheduler .xml · Relay .relay.json · Relay .relaypack",
   submitLabel = "Import",
   cancelLabel = "Cancel",
   onFile,
@@ -50,7 +51,7 @@ export function FileUploader({
 
   function acceptFile(f: File): void {
     if (!isAccepted(f.name)) {
-      setError("Unsupported file type. Only .xml (Task Scheduler export) and .relay.json (Relay export) files can be imported.")
+      setError("Unsupported file type. Use .xml, .relay.json or .relaypack files.")
       setPicked(null)
       return
     }
@@ -76,13 +77,11 @@ export function FileUploader({
   }
 
   return (
-    <Card className={`mx-auto w-full shadow-[0px_0px_0px_1px_rgba(0,0,0,0.06),0px_1px_2px_-1px_rgba(0,0,0,0.06),0px_2px_4px_0px_rgba(0,0,0,0.04)] ring-0 ${className ?? ""}`}>
+    <Card className={`mx-auto w-full rounded-xl shadow-sm ring-0 ${className ?? ""}`}>
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-foreground text-base leading-snug font-semibold tracking-tight">{title}</h2>
-            <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
-          </div>
+        <div className="flex flex-col gap-1">
+          <h2 className="text-base font-semibold leading-snug tracking-tight">{title}</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
         </div>
       </CardHeader>
 
@@ -92,8 +91,12 @@ export function FileUploader({
           id="file-upload-drop-zone"
           aria-label="Drag and drop a file or click to browse"
           className={[
-            "focus-visible:ring-ring relative flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed py-8 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
-            isDragging ? "border-primary bg-primary/5" : "border-border bg-muted/40 hover:border-primary/50 hover:bg-muted/60",
+            "relative flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed py-8",
+            "transition duration-150 ease-out active:scale-[0.995]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            isDragging
+              ? "scale-[1.01] border-primary bg-primary/5 ring-2 ring-primary/30"
+              : "border-border bg-muted/40 hover:border-primary/50 hover:bg-muted/60",
           ].join(" ")}
           onClick={() => inputRef.current?.click()}
           onDragEnter={(e) => {
@@ -111,32 +114,32 @@ export function FileUploader({
         >
           <div
             className={[
-              "flex size-11 items-center justify-center rounded-xl border transition-colors duration-200",
-              isDragging ? "border-primary/30 bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground",
+              "flex size-11 items-center justify-center rounded-xl border transition duration-150 ease-out",
+              isDragging ? "border-primary/30 bg-primary/10 text-foreground" : "border-border bg-background text-muted-foreground",
             ].join(" ")}
           >
             <CloudUpload className="size-5" />
           </div>
           <div className="flex flex-col items-center gap-1 text-center">
-            <p className="text-foreground text-sm font-medium">{isDragging ? "Release to add the file" : "Drag & drop or click to browse"}</p>
-            <p className="text-muted-foreground text-xs">{acceptedLabel}</p>
+            <p className="text-sm font-medium">{isDragging ? "Release to add the file" : "Drag & drop or click to browse"}</p>
+            <p className="text-xs text-muted-foreground">{acceptedLabel}</p>
           </div>
         </button>
 
         {picked && (
-          <div className="bg-muted/40 border-border flex items-center gap-3 rounded-lg border px-3 py-2.5">
-            <span className="text-muted-foreground shrink-0">
+          <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+            <span className="shrink-0 text-muted-foreground">
               <FileCode2 className="size-4" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="text-foreground truncate text-sm leading-none font-medium">{picked.name}</p>
+              <p className="truncate text-sm font-medium leading-none">{picked.name}</p>
             </div>
             <button
               type="button"
               id="remove-file"
               aria-label="Remove file"
               onClick={() => setPicked(null)}
-              className="text-muted-foreground hover:text-destructive transition-colors duration-150"
+              className="rounded-full p-1 text-muted-foreground transition duration-150 ease-out hover:bg-muted hover:text-destructive active:scale-90"
             >
               <X className="size-3.5" />
             </button>
@@ -144,7 +147,7 @@ export function FileUploader({
         )}
 
         {error && (
-          <p className="text-destructive text-sm" role="alert">
+          <p className="text-sm text-destructive" role="alert">
             {error}
           </p>
         )}

@@ -1,0 +1,97 @@
+.liquid-scroll {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.liquid-scroll--bounded {
+  height: fit-content;
+  max-height: var(--liquid-scroll-max-height);
+}
+
+.liquid-scroll__viewport {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.liquid-scroll__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.liquid-scroll__content {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.liquid-scroll--bounded .liquid-scroll__viewport {
+  height: fit-content;
+  max-height: var(--liquid-scroll-max-height);
+}
+
+.liquid-scroll--bounded .liquid-scroll__content {
+  min-height: 0;
+}
+
+.liquid-scroll__track {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 3px;
+  bottom: 6px;
+  width: 12px;
+  pointer-events: none;
+}
+
+.liquid-scroll__track--scrollable {
+  pointer-events: none;
+}
+
+.liquid-scroll__track--visible {
+  pointer-events: auto;
+}
+
+.liquid-scroll__thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 4px;
+  min-height: 20px;
+  border-radius: 999px;
+  background: hsl(var(--foreground) / 0.34);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: right center;
+  transition: width 150ms ease, opacity 200ms ease;
+  will-change: transform, height;
+  touch-action: none;
+  cursor: grab;
+}
+
+.liquid-scroll__track--visible .liquid-scroll__thumb {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.liquid-scroll__thumb[data-wide='true'] {
+  width: 8px;
+}
+
+.liquid-scroll__thumb:active {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-scroll__thumb {
+    transition: none;
+  }
+}

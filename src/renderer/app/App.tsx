@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import '../lib/gsap'
 import { Dashboard } from '../features/dashboard/dashboard'
 import { RulesList } from '../features/rules/rules-list'
 import { RuleBuilder } from '../features/builder/rule-builder'
@@ -13,7 +12,7 @@ import { useAppStore } from '../stores/app.store'
 import { AppLayout } from '../components/app-layout'
 
 export default function App(): JSX.Element {
-  const { loadTheme, loadOnboarding, onboardingDone } = useAppStore()
+  const { loadTheme, loadOnboarding, tourOpen } = useAppStore()
 
   useEffect(() => {
     void loadTheme()
@@ -33,7 +32,7 @@ export default function App(): JSX.Element {
         <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {!onboardingDone && <Onboarding />}
+      {tourOpen && <Onboarding />}
     </AppLayout>
   )
 }

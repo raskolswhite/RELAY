@@ -1,6 +1,7 @@
 import { XMLParser } from 'fast-xml-parser'
 import type { RuleAction, RuleTrigger } from '../../shared/types/domain'
 import type { ImportSummary } from '../../shared/types/domain'
+import { splitLegacyArgumentString } from '../../shared/utils/arguments'
 
 /** Task Scheduler XML import (spec §9). */
 
@@ -120,8 +121,8 @@ export function parseTaskSchedulerXml(xml: string): ParseResult {
       actions.push({
         type: 'runCommand',
         exePath: String(text(exec.Command)),
-        args: text(exec.Arguments) ? String(text(exec.Arguments)) : undefined,
-        hideWindow: true,
+        args: text(exec.Arguments) ? splitLegacyArgumentString(String(text(exec.Arguments))) : [],
+        windowMode: 'hidden',
         runAsAdmin
       })
       summaryConverted.push({ element: `Exec on ${name}`, detail: String(text(exec.Command)), reason: runAsAdmin ? 'Converted to runCommand with Run as administrator' : 'Converted to runCommand' })

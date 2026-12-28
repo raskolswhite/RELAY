@@ -3,6 +3,7 @@
 ## Codebase Structure Rules
 
 ### Folder Layout
+
 ```
 src/
   main/           # Electron main process
@@ -33,7 +34,7 @@ src/
 
 3. **Naming**: kebab-case for files/folders. Suffixes: `.service.ts`, `.ipc.ts`, `.store.ts`, `.test.ts`. Hooks: `use-*.ts`. No vague names (`utils2`, `temp`, `misc`, `common`).
 
-4. **File size**: Split files over ~300 lines. One responsibility per file.
+4. **File size**: Split files over ~300 to 400 lines. One responsibility per file.
 
 5. **Exports**: Named exports only. Default exports only for React components.
 
@@ -48,10 +49,11 @@ src/
 10. **Components**: `components/ui/` = shadcn primitives (untouched). `components/` = app-specific composed components.
 
 ### Verification Commands
+
 ```bash
-pnpm typecheck  # TypeScript strict check
-pnpm lint       # ESLint
-pnpm test       # Vitest unit tests
-pnpm build      # electron-vite production build
-pnpm dev        # Dev server smoke test
+npm typecheck  # TypeScript strict check
+npm lint       # ESLint
+npm test       # Vitest unit tests
+npm build      # electron-vite production build
+npm dev        # Dev server smoke test
 ```

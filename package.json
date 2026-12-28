@@ -8,15 +8,20 @@
   "author": "Relay",
   "private": true,
   "scripts": {
+    "prepackage": "node scripts/prepare-app-icon.mjs && node scripts/generate-icons.mjs",
     "dev": "electron-vite dev",
+    "dev:electron": "electron-vite dev",
+    "postinstall": "electron-rebuild -f -w better-sqlite3",
     "build": "electron-vite build",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tests/e2e/tsconfig.json",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:e2e": "vitest run --config tests/e2e/vitest.config.ts tests/e2e",
+    "test": "node scripts/run-tests.mjs run",
+    "test:watch": "node scripts/run-tests.mjs",
+    "test:e2e": "node scripts/run-tests.mjs run --config tests/e2e/vitest.config.ts tests/e2e/master-harness.spec.ts",
+    "test:shell": "node scripts/run-tests.mjs run --config tests/e2e/vitest.config.ts tests/e2e/smoke.spec.ts",
     "licenses": "node scripts/license-audit.mjs",
-    "package": "electron-vite build && electron-builder --win nsis"
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3",
+    "package": "electron-vite build && node scripts/package-windows.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -43,19 +48,21 @@
     "better-sqlite3": "^12.11.1",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "electron-updater": "^6.6.2",
     "fast-xml-parser": "^4.5.0",
-    "framer-motion": "^14.0.0",
-    "gsap": "^3.15.0",
-    "lenis": "^1.3.26",
     "lucide-react": "^0.441.0",
     "motion": "^14.0.0",
+    "ogl": "^1.0.11",
     "ps-list": "^8.1.1",
     "react": "^18.3.1",
+    "react-day-picker": "^10.0.2",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.53.0",
     "react-icons": "^5.7.0",
     "react-router-dom": "^6.26.2",
     "recharts": "2.15.4",
+    "sonner": "^2.0.8",
     "string-argv": "^0.3.2",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
@@ -81,5 +88,10 @@
     "tailwindcss": "^3.4.10",
     "typescript": "^5.5.4",
     "vitest": "^2.1.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true,
+    "electron@32.3.3": true,
+    "esbuild@0.21.5": true
   }
 }

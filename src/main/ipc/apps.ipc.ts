@@ -6,7 +6,7 @@ import { validate, ok, fail } from './handlers.util'
 export function registerAppsIpcHandlers(): void {
   ipcMain.handle(IPC.PROCESSES_RUNNING, async () => {
     try {
-      return await queryWindowedProcesses()
+      return ok(await queryWindowedProcesses())
     } catch (e) {
       return fail(e)
     }
@@ -22,7 +22,7 @@ export function registerAppsIpcHandlers(): void {
 
   ipcMain.handle(IPC.APPS_BROWSE, async () => {
     try {
-      return await browseForExe()
+      return ok(await browseForExe())
     } catch (e) {
       return fail(e)
     }
@@ -32,7 +32,7 @@ export function registerAppsIpcHandlers(): void {
     try {
       const { path, size } = validate<{ path: string; size: number }>(IPC.APP_ICON, input)
       const s = (size === 16 || size === 32 || size === 48 || size === 256 ? size : 32) as 16 | 32 | 48 | 256
-      return await getFileIconDataUrl(path, s)
+      return ok(await getFileIconDataUrl(path, s))
     } catch (e) {
       return fail(e)
     }

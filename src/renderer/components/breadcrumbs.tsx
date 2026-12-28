@@ -6,10 +6,10 @@ export interface Crumb {
   to?: string
 }
 
-/** Breadcrumb on every screen below the top level (spec §10.4, breadcrumb-7). */
+/** Breadcrumb trails are useful for nested pages; a single current-page crumb only repeats the page title. */
 export function Breadcrumbs({ items }: { items: Crumb[] }): JSX.Element | null {
   const navigate = useNavigate()
-  if (items.length === 0) return null
+  if (items.length <= 1) return null
 
   const crumbs: BreadcrumbItemProps[] = items.map((item) => ({
     label: item.label,

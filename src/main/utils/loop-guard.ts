@@ -45,7 +45,7 @@ export function buildLoopEdges(rules: RuleRow[]): LoopEdge[] {
     const starts = collectStartTargets(a.actions)
     const closes = collectCloseTargets(a.actions, a.close_even_if_not_started, a.actions)
     for (const b of rules) {
-      if (b.deleted_at || b.trigger.type === 'time') continue
+      if (b.deleted_at || (b.trigger.type !== 'appOpens' && b.trigger.type !== 'appCloses')) continue
       const watches = b.trigger.exeName.toLowerCase()
       if ((starts.includes(watches) && b.trigger.type === 'appOpens') || (closes.includes(watches) && b.trigger.type === 'appCloses')) {
         edges.push({ from: a.id, to: b.id, via: watches })

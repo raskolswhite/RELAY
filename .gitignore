@@ -8,3 +8,5 @@ Thumbs.db
 .env
 *.tsbuildinfo
 *.tgz
+# unlazy gate ledger (local, untracked)
+.unlazy/

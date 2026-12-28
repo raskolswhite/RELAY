@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  
+  <rect width="1000" height="1000" fill="#16120e" />
+
+  
+  <g transform="translate(28, 28)" fill="#8a8174">
+    
+    <path fill-rule="evenodd" d="
+      M 250 230
+      H 718
+      V 560
+      H 664
+      L 690 628
+      H 533
+      L 507 560
+      H 395
+      V 770
+      H 250
+      Z
+      M 395 352
+      V 442
+      H 573
+      V 352
+      Z" />
+    
+    <polygon points="542,652 699,652 749,770 592,770" />
+  </g>
+
+  
+  
+  <path fill="#e8e0d0" fill-rule="evenodd" d="
+    M 250 230
+    H 718
+    V 560
+    H 664
+    L 690 628
+    H 533
+    L 507 560
+    H 395
+    V 770
+    H 250
+    Z
+    M 395 352
+    V 442
+    H 573
+    V 352
+    Z" />
+
+  
+  <polygon fill="#d9502b" points="542,652 699,652 749,770 592,770" />
+</svg>
