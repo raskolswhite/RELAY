@@ -1,4 +1,7 @@
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { promisify } from 'node:util'
 import psList from 'ps-list'
 import { systemClock } from './clock.service'
 import type { Clock } from './clock.service'
@@ -307,13 +310,13 @@ export class ProcessWatcher {
     }
   }
 
-  /** Refresh the process view without triggering rules, used before uninstall restoration. */
+  /** Refresh the process view without triggering rules (used on startup, watcher sync, and before uninstall restoration). */
   async refreshSnapshotWithoutEmitting(): Promise<void> {
     let snapshot: SnapshotProcess[]
     try {
       snapshot = await this.snapshotProvider()
     } catch (error) {
-      throw new Error(`Could not inspect running processes before uninstall: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(`Could not inspect running processes: ${error instanceof Error ? error.message : String(error)}`)
     }
     this.previous = groupByName(snapshot)
     this.pendingCloses.clear()
@@ -338,8 +341,51 @@ export class ProcessWatcher {
   }
 }
 
+const execFileAsync = promisify(execFile)
+const FASTLIST_MAX_BUFFER = 1000 * 1000 * 10
+
+function getPackagedWindowsFastlistPath(): string | null {
+  if (process.platform !== 'win32') return null
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+  if (!resourcesPath || !existsSync(path.join(resourcesPath, 'app.asar'))) return null
+  let binary: string
+  switch (process.arch) {
+    case 'x64':
+    case 'arm64':
+      // ps-list only ships x64/x86 fastlist binaries; x64 runs under Windows 11 ARM64 emulation.
+      binary = 'fastlist-0.3.0-x64.exe'
+      break
+    case 'ia32':
+      binary = 'fastlist-0.3.0-x86.exe'
+      break
+    default:
+      throw new Error(`Unsupported architecture: ${process.arch}`)
+  }
+  const unpackedPath = path.join(resourcesPath, 'app.asar.unpacked', 'node_modules', 'ps-list', 'vendor', binary)
+  return existsSync(unpackedPath) ? unpackedPath : null
+}
+
+async function listWindowsProcessesFromUnpacked(binaryPath: string): Promise<Array<{ pid: number; ppid: number; name: string }>> {
+  const { stdout } = await execFileAsync(binaryPath, {
+    maxBuffer: FASTLIST_MAX_BUFFER,
+    windowsHide: true
+  })
+  return stdout
+    .trim()
+    .split('\r\n')
+    .map((line) => line.split('\t'))
+    .map(([pid, ppid, name]) => ({
+      pid: Number.parseInt(pid, 10),
+      ppid: Number.parseInt(ppid, 10),
+      name
+    }))
+}
+
 async function listProcesses(): Promise<SnapshotProcess[]> {
-  const processes = await psList()
+  const packagedFastlistPath = getPackagedWindowsFastlistPath()
+  const processes = packagedFastlistPath
+    ? await listWindowsProcessesFromUnpacked(packagedFastlistPath)
+    : await psList()
   const titles = cachedWindowTitles()
   return processes.map((process) => ({
     name: process.name,
