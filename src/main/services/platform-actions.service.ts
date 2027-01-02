@@ -85,7 +85,7 @@ export class WindowsPlatformActions implements PlatformActionAdapter {
   }
 
   async capabilities(): Promise<PlatformActionCapabilities> {
-    if (this.cachedCapabilities && Date.now() - this.cachedCapabilities.checkedAt < 30_000) return this.cachedCapabilities.value
+    if (this.cachedCapabilities && Date.now() - this.cachedCapabilities.checkedAt < 300_000) return this.cachedCapabilities.value
     if (this.pendingCapabilities) return this.pendingCapabilities
     this.pendingCapabilities = this.detectCapabilities().then((value) => {
       this.cachedCapabilities = { checkedAt: Date.now(), value }

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock,
-  FolderOpen,
   FolderSync,
   LogOut,
   Puzzle,
@@ -23,6 +22,7 @@ import { ScheduleDate } from '../../components/schedule-date'
 import { cn } from '../../lib/utils'
 import { reducedFade, spring } from '../../lib/motion'
 import { useReducedMotionPref } from '../../hooks/use-reduced-motion-pref'
+import { AppSlotControl } from './app-slot-control'
 import { BatteryTriggerEditor } from './battery-trigger-editor'
 import { FileEventFields, SystemEventFields } from './additional-triggers-editor'
 import { PluginTriggerFields } from './plugin-fields'
@@ -185,42 +185,38 @@ export function StepTrigger({
         <CardContent className="space-y-4">
           {isAppTrigger && (state.trigger.type === 'appOpens' || state.trigger.type === 'appCloses') && (
             <div className="space-y-3">
-              {ready ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/40 bg-success/10 p-4">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-success text-success-foreground">
-                      <CheckCircle2 className="h-4 w-4" aria-hidden />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">
-                        {state.trigger.displayName || state.trigger.exeName || state.trigger.match?.pattern}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Ready — watching when this {state.trigger.match?.mode === 'group' ? 'app group' : 'app'} {state.trigger.type === 'appOpens' ? 'opens' : 'closes'}.
-                      </p>
-                    </div>
-                  </div>
-                  <Button type="button" variant="outline" size="sm" onClick={onPickTriggerApp}>
-                    <FolderOpen className="mr-1.5 h-4 w-4" aria-hidden /> Change app
-                  </Button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onPickTriggerApp}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-5 text-left transition-all duration-150 hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                      <FolderOpen className="h-5 w-5" aria-hidden />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">Choose an app to watch…</p>
-                      <p className="text-xs text-muted-foreground">Pick from running apps, installed apps, or browse for an .exe file.</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                </button>
+              <AppSlotControl
+                value={state.trigger.match?.mode === 'group' ? state.trigger.displayName || state.trigger.match.pattern : state.trigger.exePath || state.trigger.exeName}
+                iconPath={state.trigger.exePath}
+                displayName={state.trigger.displayName || (state.trigger.exeName ? state.trigger.exeName.replace(/\.exe$/i, '') : null)}
+                emptyLabel="Choose an app to watch…"
+                emptyHint="Click any running or installed app, or browse for an .exe file."
+                manualLabel="Executable name"
+                manualPlaceholder="e.g. notepad.exe or chrome.exe"
+                inputAriaLabel="Watched app executable name"
+                pickAriaLabel="Choose an app to watch"
+                onPick={onPickTriggerApp}
+                onChangeManual={(next) => setState((current) => {
+                  if (current.trigger.type !== 'appOpens' && current.trigger.type !== 'appCloses') return current
+                  const trimmed = next.trim()
+                  const looksLikePath = trimmed.includes('\\') || trimmed.includes('/')
+                  const exeName = looksLikePath ? trimmed.replace(/^.*[\\/]/, '') : trimmed
+                  return {
+                    ...current,
+                    trigger: {
+                      ...current.trigger,
+                      exeName,
+                      exePath: looksLikePath ? trimmed : null,
+                      displayName: exeName ? exeName.replace(/\.exe$/i, '') : null,
+                      match: current.trigger.match?.mode === 'group' ? undefined : current.trigger.match
+                    }
+                  }
+                })}
+              />
+              {ready && (
+                <p className="text-xs text-muted-foreground">
+                  Watching when this {state.trigger.match?.mode === 'group' ? 'app group' : 'app'} {state.trigger.type === 'appOpens' ? 'opens' : 'closes'}.
+                </p>
               )}
             </div>
           )}

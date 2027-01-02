@@ -320,6 +320,10 @@ export class ProcessWatcher {
     this.pendingNameCloses.clear()
   }
 
+  isActive(): boolean {
+    return this.running
+  }
+
   isRunning(name: string): boolean {
     return this.previous.has(name.toLowerCase())
   }
@@ -340,15 +344,137 @@ export class ProcessWatcher {
 
 async function listProcesses(): Promise<SnapshotProcess[]> {
   const processes = await psList()
+  const metadata = await enrichProcessMetadata(processes)
   const titles = cachedWindowTitles()
-  return processes.map((process) => ({
-    name: process.name,
-    path: (process as { path?: string }).path ?? null,
-    pid: process.pid,
-    commandLine: (process as { cmd?: string }).cmd ?? null,
-    windowTitle: titles.get(process.pid) ?? null,
-    appId: cachedUwpAppIds().get(((process as { path?: string }).path ?? '').toLowerCase()) ?? null
-  }))
+  const appIds = cachedUwpAppIds()
+  return processes.map((process) => {
+    const raw = process as { path?: string; cmd?: string }
+    const cached = metadata.get(process.pid)
+    const exePath = raw.path ?? cached?.path ?? null
+    const commandLine = raw.cmd ?? cached?.commandLine ?? null
+    return {
+      name: process.name,
+      path: exePath,
+      pid: process.pid,
+      commandLine,
+      windowTitle: titles.get(process.pid) ?? null,
+      appId: exePath ? appIds.get(exePath.toLowerCase()) ?? null : null
+    }
+  })
+}
+
+interface CachedProcessMeta {
+  name: string
+  path: string | null
+  commandLine: string | null
+}
+
+const processMetaCache = new Map<number, CachedProcessMeta>()
+let metaRefreshInFlight: Promise<void> | null = null
+let metaRefreshCooldownUntil = 0
+
+/**
+ * ps-list@8 on Windows only returns { pid, ppid, name } via fastlist.exe.
+ * Resolve ExecutablePath and CommandLine only for newly observed PIDs so
+ * path/commandLine/appId matching and undo checks work with minimal idle CPU.
+ */
+async function enrichProcessMetadata(processes: Array<{ pid: number; name: string }>): Promise<Map<number, CachedProcessMeta>> {
+  if (process.platform !== 'win32') return processMetaCache
+
+  const alive = new Set<number>()
+  const missingPids: number[] = []
+  for (const proc of processes) {
+    alive.add(proc.pid)
+    const existing = processMetaCache.get(proc.pid)
+    if (!existing || existing.name.toLowerCase() !== proc.name.toLowerCase()) {
+      missingPids.push(proc.pid)
+    }
+  }
+  for (const pid of processMetaCache.keys()) {
+    if (!alive.has(pid)) processMetaCache.delete(pid)
+  }
+
+  if (missingPids.length === 0) return processMetaCache
+  if (metaRefreshInFlight || Date.now() < metaRefreshCooldownUntil) return processMetaCache
+
+  const refresh = (async () => {
+    const filterClause = missingPids.length <= 25
+      ? ` -Filter "${missingPids.map((pid) => `ProcessId = ${pid}`).join(' OR ')}"`
+      : ''
+    const script = `Get-CimInstance Win32_Process${filterClause} -ErrorAction SilentlyContinue | ForEach-Object { [pscustomobject]@{ pid = [int]$_.ProcessId; path = $_.ExecutablePath; cmd = $_.CommandLine } } | ConvertTo-Json -Compress`
+    const encoded = Buffer.from(script, 'utf16le').toString('base64')
+    const parsed = await new Promise<{ ok: boolean; data: Map<number, { path: string | null; commandLine: string | null }> }>((resolve) => {
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+        shell: false,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'ignore']
+      })
+      let output = ''
+      let settled = false
+      const finish = (success: boolean): void => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve({ ok: success, data: success ? parseProcessMetadata(output) : new Map() })
+      }
+      const timer = setTimeout(() => {
+        child.kill()
+        finish(false)
+      }, 4000)
+      child.stdout.on('data', (chunk) => {
+        output += String(chunk)
+        if (output.length > 4_000_000) {
+          child.kill()
+          finish(false)
+        }
+      })
+      child.once('error', () => finish(false))
+      child.once('exit', (code) => finish(code === 0))
+    })
+
+    if (!parsed.ok) {
+      metaRefreshCooldownUntil = Date.now() + 10_000
+      return
+    }
+
+    for (const proc of processes) {
+      if (!missingPids.includes(proc.pid)) continue
+      const meta = parsed.data.get(proc.pid)
+      processMetaCache.set(proc.pid, {
+        name: proc.name,
+        path: meta?.path ?? null,
+        commandLine: meta?.commandLine ?? null
+      })
+    }
+  })()
+
+  metaRefreshInFlight = refresh
+  try {
+    await refresh
+  } finally {
+    metaRefreshInFlight = null
+  }
+  return processMetaCache
+}
+
+export function parseProcessMetadata(output: string): Map<number, { path: string | null; commandLine: string | null }> {
+  try {
+    const parsed = JSON.parse(output || '[]') as unknown
+    const rows = Array.isArray(parsed) ? parsed : [parsed]
+    const result = new Map<number, { path: string | null; commandLine: string | null }>()
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue
+      const candidate = row as { pid?: unknown; path?: unknown; cmd?: unknown }
+      if (!Number.isInteger(candidate.pid)) continue
+      result.set(candidate.pid as number, {
+        path: typeof candidate.path === 'string' && candidate.path.length > 0 ? candidate.path : null,
+        commandLine: typeof candidate.cmd === 'string' && candidate.cmd.length > 0 ? candidate.cmd : null
+      })
+    }
+    return result
+  } catch {
+    return new Map()
+  }
 }
 
 let windowTitleCache = new Map<number, string>()

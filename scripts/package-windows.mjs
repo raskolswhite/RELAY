@@ -38,7 +38,14 @@ if (updateUrl) {
   config.win = { publisherName: [publisher] }
   if (certificateSubject) config.win.certificateSubjectName = certificateSubject
 }
-if (process.env['RELAY_DISABLE_EXE_RESOURCE_EDITING'] === '1') {
+const hasSigningConfig = Boolean(
+  process.env['CSC_LINK'] || process.env['WIN_CSC_LINK'] || certificateSubject
+)
+// On Windows without Developer Mode/Admin, electron-builder's winCodeSign
+// archive fails to extract unused darwin/*.dylib symlinks. For unsigned local
+// builds, disable electron-builder's built-in edit step and let afterPack
+// apply the icon and metadata directly with rcedit-x64.exe.
+if (process.env['RELAY_DISABLE_EXE_RESOURCE_EDITING'] === '1' || (process.platform === 'win32' && !hasSigningConfig)) {
   config.win = { ...config.win, signAndEditExecutable: false }
 }
 

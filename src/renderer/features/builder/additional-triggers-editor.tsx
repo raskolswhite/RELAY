@@ -1,10 +1,12 @@
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { FolderOpen, Plus } from 'lucide-react'
 import type { AppGroup, AppMatchMode, BatteryTrigger, FileEventTrigger, RuleTrigger, SystemEventName, SystemEventTrigger } from '../../../shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { HoldToDeleteButton } from '../../components/ui/hold-to-delete-button'
 import { Input } from '../../components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { ScheduleDate } from '../../components/schedule-date'
+import { AppPickerDialog } from './app-picker-dialog'
 import { BatteryTriggerEditor } from './battery-trigger-editor'
 import { PluginTriggerFields } from './plugin-fields'
 
@@ -18,6 +20,7 @@ interface Props {
 }
 
 export function AdditionalTriggersEditor({ triggers, combination, batteryAvailable, appGroups, onChange, onCombinationChange }: Props): JSX.Element {
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null)
   const replace = (index: number, trigger: RuleTrigger): void => onChange(triggers.map((item, i) => i === index ? trigger : item))
   return (
     <section className="space-y-3" aria-label="Additional triggers">
@@ -74,7 +77,10 @@ export function AdditionalTriggersEditor({ triggers, combination, batteryAvailab
                 <SelectContent>{appGroups.map((group) => <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>)}</SelectContent>
               </Select>
             </label> : <label className="grid max-w-sm gap-1 text-xs text-muted-foreground">{trigger.match?.mode === 'appId' ? 'Store app ID (AUMID)' : 'App selector pattern'}
-              <Input value={trigger.match?.pattern ?? trigger.exeName} placeholder={trigger.match?.mode === 'appId' ? 'PackageFamilyName!AppId' : 'app*.exe'} aria-label={`Trigger ${index + 1} app pattern`} onChange={(event) => replace(index, { ...trigger, match: { mode: trigger.match?.mode ?? 'name', pattern: event.target.value } })} />
+              <div className="flex gap-1.5">
+                <Input value={trigger.match?.pattern ?? trigger.exeName} placeholder={trigger.match?.mode === 'appId' ? 'PackageFamilyName!AppId' : 'app*.exe'} aria-label={`Trigger ${index + 1} app pattern`} onChange={(event) => replace(index, { ...trigger, match: { mode: trigger.match?.mode ?? 'name', pattern: event.target.value } })} />
+                <Button type="button" variant="outline" size="icon" aria-label={`Choose app for trigger ${index + 1}`} title="Choose app" onClick={() => setPickerIndex(index)}><FolderOpen className="h-4 w-4" aria-hidden /></Button>
+              </div>
             </label>}
           </div>}
           {trigger.type === 'time' && <ScheduleDate trigger={trigger} onChange={(next) => replace(index, { ...next, cooldownSeconds: trigger.cooldownSeconds })} />}
@@ -89,6 +95,27 @@ export function AdditionalTriggersEditor({ triggers, combination, batteryAvailab
         </div>
       ))}
       {triggers.length === 0 && <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">This rule has one trigger.</p>}
+      <AppPickerDialog
+        open={pickerIndex !== null}
+        title="Choose an app trigger"
+        onOpenChange={(open) => { if (!open) setPickerIndex(null) }}
+        onPick={(picked) => {
+          if (pickerIndex !== null) {
+            const current = triggers[pickerIndex]
+            if (current && (current.type === 'appOpens' || current.type === 'appCloses')) {
+              const exeName = picked.path ? picked.path.replace(/^.*[\\/]/, '') : 'ApplicationFrameHost.exe'
+              replace(pickerIndex, {
+                ...current,
+                exeName,
+                exePath: picked.path || null,
+                displayName: picked.displayName || exeName.replace(/\.exe$/i, ''),
+                match: picked.appId ? { mode: 'appId', pattern: picked.appId } : undefined
+              })
+            }
+          }
+          setPickerIndex(null)
+        }}
+      />
     </section>
   )
 }

@@ -686,6 +686,7 @@ export interface ProcessInfo {
   path: string | null
   pid: number
   hasWindow: boolean
+  displayName?: string | null
   windowTitle?: string | null
   appId?: string | null
 }
@@ -693,6 +694,7 @@ export interface ProcessInfo {
 export interface AppListItem {
   name: string
   path: string
+  displayName?: string
   appId?: string
 }
 

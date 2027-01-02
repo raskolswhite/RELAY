@@ -13,7 +13,7 @@ import { unwrap } from '../../lib/ipc'
 import { reducedFade } from '../../lib/motion'
 import { useReducedMotionPref } from '../../hooks/use-reduced-motion-pref'
 import type { ActionGroup } from './action-list-editor'
-import { AppPickerDialog } from './app-picker-dialog'
+import { AppPickerDialog, type PickedApp } from './app-picker-dialog'
 import {
   DEFAULT_STATE,
   WIZARD_STEPS,
@@ -69,6 +69,7 @@ export function RuleBuilder(): JSX.Element {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerTarget, setPickerTarget] = useState<'trigger' | 'mainStart' | 'mainClose' | 'onCloseStart' | 'onCloseClose'>('trigger')
   const [pickerIndex, setPickerIndex] = useState<number | null>(null)
+  const [appIconPaths, setAppIconPaths] = useState<Record<string, string>>({})
   const [forceConfirm, setForceConfirm] = useState<{ group: ActionGroup; index: number } | null>(null)
   const [batteryAvailable, setBatteryAvailable] = useState(false)
   const [appGroups, setAppGroups] = useState<AppGroup[]>([])
@@ -153,38 +154,65 @@ export function RuleBuilder(): JSX.Element {
     setActiveStep(nextStep)
   }
 
-  const pickApp = (picked: { name: string; path: string; windowTitle?: string | null; appId?: string }): void => {
+  const pickApp = (picked: PickedApp): void => {
     setPickerOpen(false)
+    const exeName = picked.path && picked.path.toLowerCase().endsWith('.exe')
+      ? picked.path.replace(/^.*[\\/]/, '')
+      : picked.name
+    const friendly = picked.displayName || exeName.replace(/\.exe$/i, '')
+
+    if (picked.path && picked.path.toLowerCase().endsWith('.exe')) {
+      setAppIconPaths((prev) => ({ ...prev, [exeName.toLowerCase()]: picked.path }))
+    }
+
     if (pickerTarget === 'trigger') {
       setState((s) => ({
         ...s,
         trigger: s.trigger.type === 'appOpens' || s.trigger.type === 'appCloses'
           ? {
             ...s.trigger,
-            exeName: picked.path ? picked.name : 'ApplicationFrameHost.exe',
+            exeName: picked.path ? exeName : 'ApplicationFrameHost.exe',
             exePath: picked.path || null,
-            displayName: picked.name,
+            displayName: friendly,
             match: picked.appId ? { mode: 'appId', pattern: picked.appId } : undefined
           }
-          : { type: 'appOpens', exeName: picked.name, exePath: picked.path, displayName: picked.name }
+          : { type: 'appOpens', exeName: picked.path ? exeName : 'ApplicationFrameHost.exe', exePath: picked.path || null, displayName: friendly, match: picked.appId ? { mode: 'appId', pattern: picked.appId } : undefined }
       }))
     } else {
       const isStart = pickerTarget === 'mainStart' || pickerTarget === 'onCloseStart'
+      if (!picked.path) {
+        toast.error('This Store app cannot be started or closed by path', {
+          description: 'Pick a regular desktop app (.exe), or use this Store app as a watch trigger.'
+        })
+        setPickerIndex(null)
+        return
+      }
       const group = pickerTarget.startsWith('onClose') ? 'onClose' : 'main'
       setState((s) => {
         const list = group === 'main' ? s.actions : s.onCloseActions
         const item: RuleAction = isStart
           ? { type: 'startApp', exePath: picked.path, args: '', windowMode: 'normal', runAsAdmin: false }
-          : { type: 'closeApp', exeName: picked.name, mode: 'graceful', runAsAdmin: false }
+          : { type: 'closeApp', exeName, mode: 'graceful', runAsAdmin: false }
         const next = pickerIndex === null
           ? [...list, item]
           : list.map((action, index) => index !== pickerIndex ? action : isStart && action.type === 'startApp'
             ? { ...action, exePath: picked.path }
-            : !isStart && action.type === 'closeApp' ? { ...action, exeName: picked.name } : action)
+            : !isStart && action.type === 'closeApp' ? { ...action, exeName } : action)
         return group === 'main' ? { ...s, actions: next } : { ...s, onCloseActions: next }
       })
     }
     setPickerIndex(null)
+  }
+
+  const addAppAction = (kind: 'startApp' | 'closeApp'): void => {
+    const newIndex = state.actions.length
+    const placeholder: RuleAction = kind === 'startApp'
+      ? { type: 'startApp', exePath: '', args: '', windowMode: 'normal', runAsAdmin: false }
+      : { type: 'closeApp', exeName: '', mode: 'graceful', runAsAdmin: false }
+    setState((current) => ({ ...current, actions: [...current.actions, placeholder] }))
+    setPickerIndex(newIndex)
+    setPickerTarget(kind === 'startApp' ? 'mainStart' : 'mainClose')
+    setPickerOpen(true)
   }
 
   const pickProgram = async (group: ActionGroup, index: number | null): Promise<void> => {
@@ -371,6 +399,8 @@ export function RuleBuilder(): JSX.Element {
                 state={state}
                 setState={setState}
                 appGroups={appGroups}
+                appIconPaths={appIconPaths}
+                onAddAppAction={addAppAction}
                 onPickApp={requestAppPick}
                 onPickProgram={(group, index) => void pickProgram(group, index)}
                 onConfirmForce={(group, index) => setForceConfirm({ group, index })}
@@ -398,6 +428,7 @@ export function RuleBuilder(): JSX.Element {
                 state={state}
                 setState={setState}
                 appGroups={appGroups}
+                appIconPaths={appIconPaths}
                 ruleFolders={ruleFolders}
                 existingHotkeys={existingHotkeys}
                 hasErrors={errors.length > 0}
@@ -430,7 +461,19 @@ export function RuleBuilder(): JSX.Element {
         </AnimatePresence>
       </div>
 
-      <AppPickerDialog open={pickerOpen} onOpenChange={setPickerOpen} onPick={pickApp} />
+      <AppPickerDialog
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        requireExePath={pickerTarget !== 'trigger'}
+        title={
+          pickerTarget === 'trigger'
+            ? 'Choose an app to watch'
+            : pickerTarget.endsWith('Close')
+              ? 'Choose an app to close'
+              : 'Choose an app to open'
+        }
+        onPick={pickApp}
+      />
 
       <AutomationReviewDialogs
         preview={review?.preview ?? null}

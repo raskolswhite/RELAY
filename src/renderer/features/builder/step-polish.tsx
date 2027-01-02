@@ -20,6 +20,7 @@ interface StepPolishProps {
   state: BuilderState
   setState: React.Dispatch<React.SetStateAction<BuilderState>>
   appGroups: AppGroup[]
+  appIconPaths?: Record<string, string>
   ruleFolders: RuleFolder[]
   existingHotkeys: Array<{ name: string; hotkey: string }>
   hasErrors: boolean
@@ -48,6 +49,7 @@ export function StepPolish({
   state,
   setState,
   appGroups,
+  appIconPaths = {},
   ruleFolders,
   existingHotkeys,
   hasErrors,
@@ -223,6 +225,7 @@ export function StepPolish({
                     title="Extra actions when it closes"
                     actions={state.onCloseActions}
                     appGroups={appGroups}
+                    appIconPaths={appIconPaths}
                     onChange={(onCloseActions) => setState((current) => ({ ...current, onCloseActions }))}
                     onPickApp={onPickApp}
                     onPickProgram={onPickProgram}

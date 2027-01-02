@@ -221,6 +221,7 @@ export interface WindowApi {
   appsInstalled: () => Promise<IpcResult<AppListItem[]>>
   appsBrowse: () => Promise<IpcResult<AppListItem | null>>
   programPick: () => Promise<IpcResult<string | null>>
+  getPathForFile: (file: File) => string
   appIcon: (path: string, size: number) => Promise<IpcResult<string | null>>
   showError: (title: string, body: string) => Promise<IpcResult<void>>
   windowMinimize: () => Promise<IpcResult<void>>

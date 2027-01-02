@@ -74,7 +74,7 @@ export interface PlatformActionActions {
 /** The one main-process registry used by the runner, engine, previews, and extensions. */
 export const automationRegistry = new AutomationRegistry<ActionContext>()
 
-const VALID_EXE_CHARS = /^[A-Za-z0-9 .\-_()]+\.exe$/
+const VALID_EXE_CHARS = /^[A-Za-z0-9 ._()\-[\]]+\.exe$/i
 
 export function isValidExeNameForTaskkill(name: string): boolean {
   return VALID_EXE_CHARS.test(name)
@@ -116,8 +116,38 @@ function windowStyle(mode: 'normal' | 'minimized' | 'hidden'): string {
   return ''
 }
 
+async function refreshWatcherIfDormant(watcher: ProcessWatcher): Promise<void> {
+  if (typeof watcher.isActive === 'function' && !watcher.isActive() && typeof watcher.refreshSnapshotWithoutEmitting === 'function') {
+    try {
+      await watcher.refreshSnapshotWithoutEmitting()
+    } catch {
+      // Keep the existing snapshot if enumeration transiently fails.
+    }
+  }
+}
+
+async function waitForProcessState(
+  watcher: ProcessWatcher,
+  exeName: string,
+  expectedRunning: boolean,
+  timeoutMs: number,
+  now: () => number,
+  signal?: AbortSignal
+): Promise<boolean> {
+  const lower = exeName.toLowerCase()
+  const started = now()
+  while (!signal?.aborted) {
+    await refreshWatcherIfDormant(watcher)
+    if (watcher.isRunning(lower) === expectedRunning) return true
+    if (now() - started > timeoutMs) return false
+    await sleep(750, signal)
+  }
+  return false
+}
+
 export async function executeStartApp(action: StartAppAction, ctx: ActionContext): Promise<boolean> {
   const exeName = exeNameOf(action.exePath)
+  await refreshWatcherIfDormant(ctx.watcher)
   // Already running: skip, no ownership record (spec §6.5).
   if (ctx.watcher.isRunning(exeName)) {
     ctx.log({ event: 'action', action_type: 'startApp', result: 'skipped', message: `${exeName} is already running; skipped start` })
@@ -141,7 +171,7 @@ export async function executeStartApp(action: StartAppAction, ctx: ActionContext
     }
   }
 
-  const appeared = await waitForCondition(() => ctx.watcher.isRunning(lower), 10000, Date.now, ctx.signal)
+  const appeared = await waitForProcessState(ctx.watcher, lower, true, 10000, Date.now, ctx.signal)
   if (appeared) {
     if (!ctx.isTest && ctx.recordOwnership) {
       ctx.ownedRepo.create({
@@ -167,6 +197,7 @@ export async function executeCloseApp(action: CloseAppAction, ctx: ActionContext
     ctx.log({ event: 'action', action_type: 'closeApp', result: 'failed', message: `Invalid executable name: ${name}` })
     return false
   }
+  await refreshWatcherIfDormant(ctx.watcher)
   const processes = ctx.watcher.getProcesses(name)
   if (processes.some((process) => isProtectedTarget(name, process.path))) {
     ctx.log({ event: 'action', action_type: 'closeApp', result: 'failed', message: `${name} is protected by Relay's Safety Center and cannot be closed` })
@@ -180,10 +211,10 @@ export async function executeCloseApp(action: CloseAppAction, ctx: ActionContext
   // Try the app's normal close path first. Force termination can lose unsaved work.
   const gracefulScript = `$p = Get-Process -Name ${psQuote(name.replace(/\.exe$/i, ''))} -ErrorAction SilentlyContinue; foreach ($x in @($p)) { if ($x.MainWindowHandle -ne 0) { [void]$x.CloseMainWindow() } }`
   let graceful = await runPowerShell(psEncode(gracefulScript), 15000, ctx.signal)
-  let gone = graceful.code === 0 && await waitForCondition(() => !ctx.watcher.isRunning(name.toLowerCase()), 10000, Date.now, ctx.signal)
+  let gone = graceful.code === 0 && await waitForProcessState(ctx.watcher, name, false, 10000, Date.now, ctx.signal)
   if (!gone && action.runAsAdmin && action.mode === 'graceful') {
     const elevatedClose = await ctx.elevatedOperation({ operation: 'closeProcess', exeName: name, force: false }, ctx.signal)
-    if (elevatedClose.ok) gone = await waitForCondition(() => !ctx.watcher.isRunning(name.toLowerCase()), 10000, Date.now, ctx.signal)
+    if (elevatedClose.ok) gone = await waitForProcessState(ctx.watcher, name, false, 10000, Date.now, ctx.signal)
     else graceful = { code: 1 }
   }
   if (gone) {
@@ -208,7 +239,7 @@ export async function executeCloseApp(action: CloseAppAction, ctx: ActionContext
 
   if (action.runAsAdmin) {
     const elevated = await ctx.elevatedOperation({ operation: 'closeProcess', exeName: name, force: true }, ctx.signal)
-    gone = elevated.ok && await waitForCondition(() => !ctx.watcher.isRunning(name.toLowerCase()), 5000, Date.now, ctx.signal)
+    gone = elevated.ok && await waitForProcessState(ctx.watcher, name, false, 5000, Date.now, ctx.signal)
     if (!gone) {
       ctx.log({ event: 'action', action_type: 'closeApp', result: 'failed', message: elevated.message, suggested_fix: 'Check the target process and administrator permissions' })
       return false
@@ -216,7 +247,7 @@ export async function executeCloseApp(action: CloseAppAction, ctx: ActionContext
   } else {
     const forceScript = `$p = Get-Process -Name ${psQuote(name.replace(/\.exe$/i, ''))} -ErrorAction SilentlyContinue; foreach ($x in @($p)) { Stop-Process -Id $x.Id -Force -ErrorAction Stop }`
     const forced = await runPowerShell(psEncode(forceScript), 15000, ctx.signal)
-    gone = forced.code === 0 && await waitForCondition(() => !ctx.watcher.isRunning(name.toLowerCase()), 5000, Date.now, ctx.signal)
+    gone = forced.code === 0 && await waitForProcessState(ctx.watcher, name, false, 5000, Date.now, ctx.signal)
     if (!gone) {
       ctx.log({ event: 'action', action_type: 'closeApp', result: 'failed', message: `Could not force close ${name}`, suggested_fix: 'The process may need administrator access' })
       return false
@@ -323,24 +354,6 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
     const timer = setTimeout(finish, ms)
     if (signal?.aborted) finish()
     else signal?.addEventListener('abort', finish, { once: true })
-  })
-}
-
-function waitForCondition(check: () => boolean, timeoutMs: number, now: () => number, signal?: AbortSignal): Promise<boolean> {
-  return new Promise((resolve) => {
-    const finish = (value: boolean): void => {
-      clearInterval(timer)
-      signal?.removeEventListener('abort', abort)
-      resolve(value)
-    }
-    const abort = (): void => finish(false)
-    const started = now()
-    const timer = setInterval(() => {
-      if (check()) finish(true)
-      else if (now() - started > timeoutMs) finish(false)
-    }, 250)
-    if (signal?.aborted) abort()
-    else signal?.addEventListener('abort', abort, { once: true })
   })
 }
 

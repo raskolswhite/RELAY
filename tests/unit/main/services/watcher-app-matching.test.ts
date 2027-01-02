@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { openDatabaseAt, closeDatabase, resetTestState } from '../../../../src/main/services/database.service'
 import { RuleRepository, OwnedProcessRepository, ActivityRepository, SettingsRepository } from '../../../../src/main/services/repositories.service'
 import { Engine } from '../../../../src/main/services/engine.service'
-import { parseUwpAppIdMap, ProcessWatcher, type ProcessEventSource, type SnapshotProcess } from '../../../../src/main/services/watcher.service'
+import { parseProcessMetadata, parseUwpAppIdMap, ProcessWatcher, type ProcessEventSource, type SnapshotProcess } from '../../../../src/main/services/watcher.service'
 import type { Clock } from '../../../../src/main/services/clock.service'
 import type { AppTrigger } from '../../../../src/shared/types/domain'
 
@@ -13,6 +13,19 @@ describe('watcher app matching', () => {
     const appIds = parseUwpAppIdMap('[{"path":"C:\\\\WindowsApps\\\\Game.exe","appId":"Publisher.Game_123!Main"}]')
     expect(appIds.get('c:\\windowsapps\\game.exe')).toBe('Publisher.Game_123!Main')
     expect(parseUwpAppIdMap('{invalid')).toEqual(new Map())
+  })
+
+  it('parses Windows process path and command-line metadata', () => {
+    const metadata = parseProcessMetadata('[{"pid":123,"path":"C:\\\\Apps\\\\Demo.exe","cmd":"\\"C:\\\\Apps\\\\Demo.exe\\" --work"}]')
+    expect(metadata.get(123)).toEqual({
+      path: 'C:\\Apps\\Demo.exe',
+      commandLine: '"C:\\Apps\\Demo.exe" --work'
+    })
+    expect(parseProcessMetadata('{"pid":456,"path":"C:\\\\Apps\\\\Solo.exe","cmd":null}').get(456)).toEqual({
+      path: 'C:\\Apps\\Solo.exe',
+      commandLine: null
+    })
+    expect(parseProcessMetadata('not-json')).toEqual(new Map())
   })
 
   it('fires on the first matching instance and the last matching close, even when the exe name has another path', async () => {

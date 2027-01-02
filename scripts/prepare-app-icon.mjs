@@ -4,122 +4,111 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const iconPath = resolve(root, 'src', 'renderer', 'assets', 'RELAY.ico')
+const svgPath = resolve(root, 'RELAY.svg')
 const outIconPath = resolve(root, 'resources', 'app.ico')
-const icon = readFileSync(iconPath)
-const imageCount = icon.readUInt16LE(4)
-const entries = []
+const rendererIconPath = resolve(root, 'src', 'renderer', 'assets', 'RELAY.ico')
 
-for (let index = 0; index < imageCount; index++) {
-  const entryOffset = 6 + index * 16
-  const size = icon[entryOffset] || 256
-  const dataSize = icon.readUInt32LE(entryOffset + 8)
-  const dataOffset = icon.readUInt32LE(entryOffset + 12)
-  entries.push({
-    size,
-    data: icon.subarray(dataOffset, dataOffset + dataSize),
-    bitCount: icon.readUInt16LE(entryOffset + 6),
-  })
+const ICON_SIZES = [16, 24, 32, 48, 64, 128, 256]
+
+function parseHex(hex) {
+  const clean = hex.replace('#', '')
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16)
+  ]
 }
 
-if (entries.some(({ size }) => size >= 256)) {
-  writeFileSync(outIconPath, icon)
-  console.log('RELAY.ico already includes a 256px image')
-  process.exit(0)
-}
-
-const source = entries.toSorted((a, b) => b.size - a.size)[0]
-if (!source || source.data.readUInt32LE(0) < 40) {
-  throw new Error('RELAY.ico needs a Windows bitmap image to create its 256px entry')
-}
-
-const dib = source.data
-const headerSize = dib.readUInt32LE(0)
-const width = dib.readInt32LE(4)
-const storedHeight = dib.readInt32LE(8)
-const height = Math.abs(storedHeight) / 2
-const bitCount = dib.readUInt16LE(14)
-const compression = dib.readUInt32LE(16)
-
-if (headerSize < 40 || width !== source.size || height !== source.size || bitCount !== 32 || compression !== 0) {
-  throw new Error('RELAY.ico source must be a 32-bit uncompressed Windows icon bitmap')
-}
-
-const pixelsOffset = headerSize
-const rowStride = width * 4
-const maskOffset = pixelsOffset + rowStride * height
-const maskStride = Math.ceil(width / 32) * 4
-const rgba = Buffer.alloc(width * height * 4)
-let hasAlpha = false
-
-for (let y = 0; y < height; y++) {
-  const sourceY = storedHeight < 0 ? y : height - 1 - y
-  for (let x = 0; x < width; x++) {
-    const sourceOffset = pixelsOffset + sourceY * rowStride + x * 4
-    const targetOffset = (y * width + x) * 4
-    rgba[targetOffset] = dib[sourceOffset + 2]
-    rgba[targetOffset + 1] = dib[sourceOffset + 1]
-    rgba[targetOffset + 2] = dib[sourceOffset]
-    rgba[targetOffset + 3] = dib[sourceOffset + 3]
-    if (dib[sourceOffset + 3] !== 0) hasAlpha = true
+function pointInPolygon(x, y, poly) {
+  let inside = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i]
+    const [xj, yj] = poly[j]
+    const intersect = yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
+    if (intersect) inside = !inside
   }
+  return inside
 }
 
-if (!hasAlpha && maskOffset + maskStride * height <= dib.length) {
-  for (let y = 0; y < height; y++) {
-    const sourceY = storedHeight < 0 ? y : height - 1 - y
-    for (let x = 0; x < width; x++) {
-      const maskByte = dib[maskOffset + sourceY * maskStride + Math.floor(x / 8)]
-      rgba[(y * width + x) * 4 + 3] = (maskByte & (0x80 >> (x % 8))) === 0 ? 255 : 0
+function shiftPoly(poly, dx, dy) {
+  return poly.map(([x, y]) => [x + dx, y + dy])
+}
+
+// Exact geometry from RELAY.svg (viewBox 0 0 1000 1000).
+const BG = parseHex('#16120e')
+const SHADOW = parseHex('#8a8174')
+const FG = parseHex('#e8e0d0')
+const ACCENT = parseHex('#d9502b')
+
+const R_OUTER = [
+  [250, 230],
+  [718, 230],
+  [718, 560],
+  [664, 560],
+  [690, 628],
+  [533, 628],
+  [507, 560],
+  [395, 560],
+  [395, 770],
+  [250, 770]
+]
+const R_HOLE = [
+  [395, 352],
+  [573, 352],
+  [573, 442],
+  [395, 442]
+]
+const R_LEG = [
+  [542, 652],
+  [699, 652],
+  [749, 770],
+  [592, 770]
+]
+
+const SHADOW_OUTER = shiftPoly(R_OUTER, 28, 28)
+const SHADOW_HOLE = shiftPoly(R_HOLE, 28, 28)
+const SHADOW_LEG = shiftPoly(R_LEG, 28, 28)
+
+function sampleColor(x, y) {
+  if (pointInPolygon(x, y, R_LEG)) return ACCENT
+  if (pointInPolygon(x, y, R_OUTER) && !pointInPolygon(x, y, R_HOLE)) return FG
+  if (pointInPolygon(x, y, SHADOW_LEG)) return SHADOW
+  if (pointInPolygon(x, y, SHADOW_OUTER) && !pointInPolygon(x, y, SHADOW_HOLE)) return SHADOW
+  return BG
+}
+
+function renderIconRgba(size) {
+  // Use higher supersampling for smaller icons so edges stay razor-sharp.
+  const samples = size <= 32 ? 8 : size <= 64 ? 4 : 2
+  const total = samples * samples
+  const step = 1000 / (size * samples)
+  const pixels = Buffer.alloc(size * size * 4)
+
+  for (let py = 0; py < size; py++) {
+    const baseY = py * samples * step
+    for (let px = 0; px < size; px++) {
+      const baseX = px * samples * step
+      let r = 0
+      let g = 0
+      let b = 0
+      for (let sy = 0; sy < samples; sy++) {
+        const y = baseY + (sy + 0.5) * step
+        for (let sx = 0; sx < samples; sx++) {
+          const x = baseX + (sx + 0.5) * step
+          const c = sampleColor(x, y)
+          r += c[0]
+          g += c[1]
+          b += c[2]
+        }
+      }
+      const at = (py * size + px) * 4
+      pixels[at] = Math.round(r / total)
+      pixels[at + 1] = Math.round(g / total)
+      pixels[at + 2] = Math.round(b / total)
+      pixels[at + 3] = 255
     }
   }
-}
-
-function resize(sourcePixels, sourceSize, targetSize) {
-  const output = Buffer.alloc(targetSize * targetSize * 4)
-  const scale = sourceSize / targetSize
-
-  for (let y = 0; y < targetSize; y++) {
-    const sourceY = Math.max(0, Math.min(sourceSize - 1, (y + 0.5) * scale - 0.5))
-    const y0 = Math.floor(sourceY)
-    const y1 = Math.min(sourceSize - 1, y0 + 1)
-    const fy = sourceY - y0
-    for (let x = 0; x < targetSize; x++) {
-      const sourceX = Math.max(0, Math.min(sourceSize - 1, (x + 0.5) * scale - 0.5))
-      const x0 = Math.floor(sourceX)
-      const x1 = Math.min(sourceSize - 1, x0 + 1)
-      const fx = sourceX - x0
-      const samples = [
-        [y0, x0, (1 - fy) * (1 - fx)],
-        [y0, x1, (1 - fy) * fx],
-        [y1, x0, fy * (1 - fx)],
-        [y1, x1, fy * fx],
-      ]
-      let alpha = 0
-      let red = 0
-      let green = 0
-      let blue = 0
-
-      for (const [sampleY, sampleX, weight] of samples) {
-        const at = (sampleY * sourceSize + sampleX) * 4
-        const sampleAlpha = sourcePixels[at + 3] / 255
-        alpha += sampleAlpha * weight
-        red += sourcePixels[at] * sampleAlpha * weight
-        green += sourcePixels[at + 1] * sampleAlpha * weight
-        blue += sourcePixels[at + 2] * sampleAlpha * weight
-      }
-
-      const at = (y * targetSize + x) * 4
-      if (alpha > 0) {
-        output[at] = Math.round(red / alpha)
-        output[at + 1] = Math.round(green / alpha)
-        output[at + 2] = Math.round(blue / alpha)
-      }
-      output[at + 3] = Math.round(alpha * 255)
-    }
-  }
-
-  return output
+  return pixels
 }
 
 const crcTable = new Uint32Array(256)
@@ -149,8 +138,8 @@ function encodePng(size, pixels) {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(size, 0)
   header.writeUInt32BE(size, 4)
-  header[8] = 8
-  header[9] = 6
+  header[8] = 8 // bit depth
+  header[9] = 6 // RGBA
 
   const rows = Buffer.alloc(size * (1 + size * 4))
   for (let y = 0; y < size; y++) {
@@ -163,17 +152,26 @@ function encodePng(size, pixels) {
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk('IHDR', header),
     pngChunk('IDAT', deflateSync(rows, { level: 9 })),
-    pngChunk('IEND', Buffer.alloc(0)),
+    pngChunk('IEND', Buffer.alloc(0))
   ])
 }
 
-const outputEntries = [source]
-for (const size of [64, 128, 256]) {
-  outputEntries.push({ size, data: encodePng(size, resize(rgba, width, size)), bitCount: 32 })
+// Sanity check: confirm RELAY.svg still matches the expected brand colors.
+const svgSource = readFileSync(svgPath, 'utf8')
+for (const color of ['#16120e', '#8a8174', '#e8e0d0', '#d9502b']) {
+  if (!svgSource.toLowerCase().includes(color)) {
+    throw new Error(`RELAY.svg no longer contains expected brand color ${color}; update prepare-app-icon.mjs geometry.`)
+  }
 }
 
+const outputEntries = ICON_SIZES.map((size) => ({
+  size,
+  bitCount: 32,
+  data: encodePng(size, renderIconRgba(size))
+}))
+
 const header = Buffer.alloc(6)
-header.writeUInt16LE(1, 2)
+header.writeUInt16LE(1, 2) // ICO type
 header.writeUInt16LE(outputEntries.length, 4)
 const directory = []
 const blobs = []
@@ -183,7 +181,7 @@ for (const entry of outputEntries) {
   const directoryEntry = Buffer.alloc(16)
   directoryEntry[0] = entry.size === 256 ? 0 : entry.size
   directoryEntry[1] = entry.size === 256 ? 0 : entry.size
-  directoryEntry.writeUInt16LE(1, 4)
+  directoryEntry.writeUInt16LE(1, 4) // color planes
   directoryEntry.writeUInt16LE(entry.bitCount, 6)
   directoryEntry.writeUInt32LE(entry.data.length, 8)
   directoryEntry.writeUInt32LE(dataOffset, 12)
@@ -192,5 +190,7 @@ for (const entry of outputEntries) {
   dataOffset += entry.data.length
 }
 
-writeFileSync(outIconPath, Buffer.concat([header, ...directory, ...blobs]))
-console.log('Added 64px, 128px, and 256px images to resources/app.ico')
+const icoBuffer = Buffer.concat([header, ...directory, ...blobs])
+writeFileSync(outIconPath, icoBuffer)
+writeFileSync(rendererIconPath, icoBuffer)
+console.log(`Generated multi-size Relay icons (${ICON_SIZES.join(', ')}px) -> resources/app.ico & src/renderer/assets/RELAY.ico (${icoBuffer.length} bytes)`)

@@ -55,7 +55,12 @@ export function FileUploader({
       setPicked(null)
       return
     }
-    const path = (f as File & { path?: string }).path ?? ""
+    let path = ""
+    try {
+      path = window.api.getPathForFile(f) || (f as File & { path?: string }).path || ""
+    } catch {
+      path = (f as File & { path?: string }).path ?? ""
+    }
     if (!path) {
       setError("The file path could not be determined. Please use the file picker.")
       return

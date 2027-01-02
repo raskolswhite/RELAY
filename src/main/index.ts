@@ -32,6 +32,7 @@ import { evaluateStartupSafety, STARTUP_STABILITY_MS } from './utils/startup-saf
 import { UpdateService, type RelayUpdateClient } from './services/updater.service'
 import { updateSettingsWithLoginItemVerification } from './ipc/settings.ipc'
 import { PluginService } from './services/plugins.service'
+import { warmInstalledAppsCache } from './services/app-discovery.service'
 
 let mainWindow: BrowserWindow | null = null
 let engine: Engine | null = null
@@ -223,6 +224,9 @@ function showNativeNotification(payload: { title: string; message: string; urgen
     const native = new Notification({
       title: payload.title,
       body: payload.message,
+      icon: app.isPackaged
+        ? path.join(process.resourcesPath, 'RELAY.ico')
+        : path.join(app.getAppPath(), 'resources/app.ico'),
       silent: options.sound === 'none' || typeof options.sound === 'object',
       timeoutType: payload.urgency === 'persistent' ? 'never' : 'default'
     })
@@ -658,6 +662,10 @@ async function bootstrap(uninstalling = false): Promise<void> {
 
   await engine.start()
   void pluginService.start()
+  if (!testUserData && !uninstalling) {
+    const warmTimer = setTimeout(() => warmInstalledAppsCache(), 3000)
+    warmTimer.unref()
+  }
   // Once startup finishes and Relay runs stably past the startup window, clear
   // uncleanShutdown so normal later exits (dev stops, OS reboots) never count as startup crashes.
   if (!uninstalling && !startupFaulted) {

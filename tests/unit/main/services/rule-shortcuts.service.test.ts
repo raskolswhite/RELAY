@@ -21,7 +21,10 @@ describe('rule shortcuts', () => {
     expect(writeShortcut).toHaveBeenCalledWith(shortcutPath, 'create', {
       target: 'C:\\Apps\\Relay.exe',
       args: 'run --id ba850ce3-8ca0-4a33-bcca-c100f5a7e901',
-      description: 'Run the Relay rule: Focus / Meeting'
+      description: 'Run the Relay rule: Focus / Meeting',
+      icon: 'C:\\Apps\\Relay.exe',
+      iconIndex: 0,
+      appUserModelId: 'com.relay.app'
     })
   })
 

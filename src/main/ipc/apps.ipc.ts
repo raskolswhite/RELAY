@@ -1,6 +1,6 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc/contract'
-import { queryWindowedProcesses, listInstalledApps, browseForExe, getFileIconDataUrl } from '../services/app-discovery.service'
+import { queryWindowedProcesses, listInstalledAppsAsync, browseForExe, getFileIconDataUrl } from '../services/app-discovery.service'
 import { validate, ok, fail } from './handlers.util'
 
 export function registerAppsIpcHandlers(): void {
@@ -12,9 +12,9 @@ export function registerAppsIpcHandlers(): void {
     }
   })
 
-  ipcMain.handle(IPC.APPS_INSTALLED, () => {
+  ipcMain.handle(IPC.APPS_INSTALLED, async () => {
     try {
-      return ok(listInstalledApps())
+      return ok(await listInstalledAppsAsync())
     } catch (e) {
       return fail(e)
     }

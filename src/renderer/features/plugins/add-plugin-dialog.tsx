@@ -192,7 +192,15 @@ export function AddPluginDialog({ open, onOpenChange, onAdded }: AddPluginDialog
                   e.preventDefault()
                   setIsDragging(false)
                   const file = e.dataTransfer.files[0] as (File & { path?: string }) | undefined
-                  if (file?.path) void reviewPath(file.path)
+                  let droppedPath = ''
+                  if (file) {
+                    try {
+                      droppedPath = window.api.getPathForFile(file) || file.path || ''
+                    } catch {
+                      droppedPath = file.path ?? ''
+                    }
+                  }
+                  if (droppedPath) void reviewPath(droppedPath)
                   else toast.error('Drop a plug-in file or folder from disk')
                 }}
                 className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition ${

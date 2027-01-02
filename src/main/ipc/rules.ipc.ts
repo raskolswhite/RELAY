@@ -138,6 +138,9 @@ export function registerRulesIpcHandlers(deps: RulesIpcDeps): void {
       if (!updated.enabled) rules.update(id, { activeSince: null })
       await engine.refreshRuleSubscriptions()
       deps.refreshHotkeys()
+      const triggerChanged = JSON.stringify(existing.trigger) !== JSON.stringify(updated.trigger)
+        || JSON.stringify(existing.additional_triggers) !== JSON.stringify(updated.additional_triggers)
+      if (updated.enabled && (!existing.enabled || triggerChanged)) await deps.onRuleEnabled(updated)
       return ok(rules.get(id))
     } catch (e) {
       return fail(e)

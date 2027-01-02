@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Textarea } from '../../components/ui/textarea'
 import type { AppGroup, NotificationButton, PlatformActionCapabilities, RuleAction } from '../../../shared/types/domain'
 import { unwrap } from '../../lib/ipc'
+import { AppSlotControl } from './app-slot-control'
 import { ConditionsEditor } from './conditions-editor'
 import { actionHelp } from './action-help'
 import { PluginActionFields } from './plugin-fields'
@@ -20,6 +21,7 @@ interface ActionListEditorProps {
   title: string
   actions: RuleAction[]
   appGroups: AppGroup[]
+  appIconPaths?: Record<string, string>
   onChange: (actions: RuleAction[]) => void
   onPickApp: (group: ActionGroup, index: number, kind: AppPickKind) => void
   onPickProgram: (group: ActionGroup, index: number | null) => void
@@ -31,11 +33,22 @@ interface ActionListEditorProps {
 
 const NOTIFICATION_BUTTONS: NotificationButton[] = ['run', 'skip', 'snooze', 'undo', 'stop']
 
-export function ActionListEditor({ group, title, actions, appGroups, onChange, onPickApp, onPickProgram, onConfirmForce, allowPickers = true, showQuickAdd = true, depth = 0 }: ActionListEditorProps): JSX.Element {
+const CAPABILITY_ACTION_TYPES = new Set<RuleAction['type']>([
+  'systemAction',
+  'windowAction',
+  'processAction',
+  'fileWebAction',
+  'promptAction',
+  'flowAction'
+])
+
+export function ActionListEditor({ group, title, actions, appGroups, appIconPaths = {}, onChange, onPickApp, onPickProgram, onConfirmForce, allowPickers = true, showQuickAdd = true, depth = 0 }: ActionListEditorProps): JSX.Element {
   const draggedIndex = useRef<number | null>(null)
   const [capabilities, setCapabilities] = useState<PlatformActionCapabilities | null>(null)
+  const needsCapabilities = actions.some((action) => CAPABILITY_ACTION_TYPES.has(action.type))
 
   useEffect(() => {
+    if (!needsCapabilities || capabilities !== null) return
     let active = true
     if (typeof window.api.actionCapabilities !== 'function') return () => { active = false }
     void window.api.actionCapabilities().then((result) => {
@@ -44,7 +57,7 @@ export function ActionListEditor({ group, title, actions, appGroups, onChange, o
       if (active) setCapabilities({ systemAction: [], windowAction: [], processAction: [], fileWebAction: [], promptAction: [], flowAction: [] })
     })
     return () => { active = false }
-  }, [])
+  }, [needsCapabilities, capabilities])
 
   const update = (index: number, patch: Record<string, unknown>): void => {
     onChange(actions.map((action, current) => current === index ? { ...action, ...patch } as RuleAction : action))
@@ -149,31 +162,61 @@ export function ActionListEditor({ group, title, actions, appGroups, onChange, o
           <p className="text-xs text-muted-foreground">{actionHelp(action)}</p>
 
           {action.type === 'startApp' && (
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="grid gap-1 text-xs">Executable path
-                <div className="flex gap-2"><Input value={action.exePath} aria-label={`Executable path for ${title} step ${index + 1}`} onChange={(event) => update(index, { exePath: event.target.value })} />{allowPickers && <Button variant="outline" size="icon" aria-label={`Choose app for ${title} step ${index + 1}`} onClick={() => onPickApp(group, index, 'startApp')}><FolderOpen className="h-4 w-4" /></Button>}</div>
-              </label>
-              <label className="grid gap-1 text-xs">Arguments<Input value={action.args ?? ''} aria-label={`Arguments for ${title} step ${index + 1}`} onChange={(event) => update(index, { args: event.target.value })} /></label>
-              <label className="grid gap-1 text-xs">Window mode
-                <Select value={action.windowMode} onValueChange={(windowMode) => update(index, { windowMode })}><SelectTrigger aria-label={`Window mode for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="normal">Normal</SelectItem><SelectItem value="minimized">Minimized</SelectItem><SelectItem value="hidden">Hidden</SelectItem></SelectContent></Select>
-              </label>
-              <AdminCheckbox checked={action.runAsAdmin} label={`Run ${title} step ${index + 1} as administrator`} onChange={(runAsAdmin) => update(index, { runAsAdmin })} />
+            <div className="space-y-3">
+              <AppSlotControl
+                value={action.exePath}
+                iconPath={action.exePath || null}
+                emptyLabel="Choose an app to open…"
+                emptyHint="Click a running or installed app, or browse for an .exe file."
+                manualLabel="Executable path"
+                manualPlaceholder="C:\Program Files\App\app.exe"
+                inputAriaLabel={`Executable path for ${title} step ${index + 1}`}
+                pickAriaLabel={`Choose app for ${title} step ${index + 1}`}
+                allowPicker={allowPickers}
+                onPick={() => onPickApp(group, index, 'startApp')}
+                onChangeManual={(exePath) => update(index, { exePath })}
+              />
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="grid gap-1 text-xs">Arguments (optional)<Input value={action.args ?? ''} aria-label={`Arguments for ${title} step ${index + 1}`} onChange={(event) => update(index, { args: event.target.value })} /></label>
+                <label className="grid gap-1 text-xs">Window mode
+                  <Select value={action.windowMode} onValueChange={(windowMode) => update(index, { windowMode })}><SelectTrigger aria-label={`Window mode for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="normal">Normal</SelectItem><SelectItem value="minimized">Minimized</SelectItem><SelectItem value="hidden">Hidden</SelectItem></SelectContent></Select>
+                </label>
+                <AdminCheckbox checked={action.runAsAdmin} label={`Run ${title} step ${index + 1} as administrator`} onChange={(runAsAdmin) => update(index, { runAsAdmin })} />
+              </div>
             </div>
           )}
 
           {action.type === 'closeApp' && (
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="grid gap-1 text-xs">Close target
-                <Select value={action.appGroupId ?? 'single'} onValueChange={(value) => update(index, value === 'single' ? { appGroupId: undefined, exeName: action.exeName || 'app.exe' } : { appGroupId: value, exeName: 'group.exe' })}>
-                  <SelectTrigger aria-label={`Close target for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="single">One executable</SelectItem>{appGroups.map((appGroup) => <SelectItem key={appGroup.id} value={appGroup.id}>Any running app in {appGroup.name}</SelectItem>)}</SelectContent>
-                </Select>
-                {!action.appGroupId ? <div className="flex gap-2"><Input value={action.exeName} aria-label={`Executable name for ${title} step ${index + 1}`} onChange={(event) => update(index, { exeName: event.target.value })} />{allowPickers && <Button variant="outline" size="icon" aria-label={`Choose app to close for ${title} step ${index + 1}`} onClick={() => onPickApp(group, index, 'closeApp')}><FolderOpen className="h-4 w-4" /></Button>}</div> : <p className="text-xs text-muted-foreground">Relay will close every currently running app that matches this group, with the selected safety and close behavior.</p>}
-              </label>
-              <label className="grid gap-1 text-xs">Close behavior
-                <Select value={action.mode} onValueChange={(mode) => mode === 'force' ? onConfirmForce(group, index) : update(index, { mode: 'graceful' })}><SelectTrigger aria-label={`Close behavior for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="graceful">Close gracefully</SelectItem><SelectItem value="force">Force close (asks first)</SelectItem></SelectContent></Select>
-              </label>
-              <AdminCheckbox checked={action.runAsAdmin} label={`Run ${title} step ${index + 1} as administrator`} onChange={(runAsAdmin) => update(index, { runAsAdmin })} />
+            <div className="space-y-3">
+              {!action.appGroupId ? (
+                <AppSlotControl
+                  value={action.exeName}
+                  iconPath={appIconPaths[action.exeName.toLowerCase()] ?? null}
+                  emptyLabel="Choose an app to close…"
+                  emptyHint="Click a running or installed app, or enter its .exe name manually."
+                  manualLabel="Executable name"
+                  manualPlaceholder="e.g. discord.exe or chrome.exe"
+                  inputAriaLabel={`Executable name for ${title} step ${index + 1}`}
+                  pickAriaLabel={`Choose app to close for ${title} step ${index + 1}`}
+                  allowPicker={allowPickers}
+                  onPick={() => onPickApp(group, index, 'closeApp')}
+                  onChangeManual={(exeName) => update(index, { exeName })}
+                />
+              ) : (
+                <p className="rounded-lg border bg-muted/20 p-2.5 text-xs text-muted-foreground">Relay will close every currently running app that matches this group, with the selected safety and close behavior.</p>
+              )}
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="grid gap-1 text-xs">Close target
+                  <Select value={action.appGroupId ?? 'single'} onValueChange={(value) => update(index, value === 'single' ? { appGroupId: undefined, exeName: action.exeName || '' } : { appGroupId: value, exeName: 'group.exe' })}>
+                    <SelectTrigger aria-label={`Close target for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="single">One app</SelectItem>{appGroups.map((appGroup) => <SelectItem key={appGroup.id} value={appGroup.id}>Any running app in {appGroup.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                </label>
+                <label className="grid gap-1 text-xs">Close behavior
+                  <Select value={action.mode} onValueChange={(mode) => mode === 'force' ? onConfirmForce(group, index) : update(index, { mode: 'graceful' })}><SelectTrigger aria-label={`Close behavior for ${title} step ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="graceful">Close gracefully</SelectItem><SelectItem value="force">Force close (asks first)</SelectItem></SelectContent></Select>
+                </label>
+                <AdminCheckbox checked={action.runAsAdmin} label={`Run ${title} step ${index + 1} as administrator`} onChange={(runAsAdmin) => update(index, { runAsAdmin })} />
+              </div>
             </div>
           )}
 

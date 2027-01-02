@@ -32,6 +32,8 @@ interface StepActionsProps {
   state: BuilderState
   setState: React.Dispatch<React.SetStateAction<BuilderState>>
   appGroups: AppGroup[]
+  appIconPaths?: Record<string, string>
+  onAddAppAction: (kind: 'startApp' | 'closeApp') => void
   onPickApp: (group: ActionGroup, index: number, kind: 'startApp' | 'closeApp') => void
   onPickProgram: (group: ActionGroup, index: number | null) => void
   onConfirmForce: (group: ActionGroup, index: number) => void
@@ -135,6 +137,8 @@ export function StepActions({
   state,
   setState,
   appGroups,
+  appIconPaths = {},
+  onAddAppAction,
   onPickApp,
   onPickProgram,
   onConfirmForce,
@@ -147,7 +151,13 @@ export function StepActions({
   const [showMoreTypes, setShowMoreTypes] = useState(false)
   const [lastAdded, setLastAdded] = useState<string | null>(null)
 
-  const addAction = (label: string, action: RuleAction): void => {
+  const addAction = (id: string, label: string, action: RuleAction): void => {
+    if (id === 'startApp' || id === 'closeApp') {
+      setLastAdded(label)
+      setPickerExpanded(false)
+      onAddAppAction(id)
+      return
+    }
     setState((current) => ({ ...current, actions: [...current.actions, action] }))
     setLastAdded(label)
     setPickerExpanded(false)
@@ -198,7 +208,7 @@ export function StepActions({
                   <button
                     key={card.id}
                     type="button"
-                    onClick={() => addAction(card.label, card.create())}
+                    onClick={() => addAction(card.id, card.label, card.create())}
                     className="group flex items-start gap-3 rounded-xl border border-border bg-card p-3.5 text-left transition-all duration-150 hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
                   >
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground transition-colors group-hover:border-primary/30 group-hover:bg-primary group-hover:text-primary-foreground">
@@ -246,7 +256,7 @@ export function StepActions({
                       <button
                         key={card.id}
                         type="button"
-                        onClick={() => addAction(card.label, card.create())}
+                        onClick={() => addAction(card.id, card.label, card.create())}
                         className="group flex items-start gap-2.5 rounded-xl border border-border bg-muted/20 p-3 text-left transition-all duration-150 hover:border-primary/60 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
                       >
                         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
@@ -288,6 +298,7 @@ export function StepActions({
               title="Action sequence"
               actions={state.actions}
               appGroups={appGroups}
+              appIconPaths={appIconPaths}
               showQuickAdd={false}
               onChange={(actions) => setState((current) => ({ ...current, actions }))}
               onPickApp={onPickApp}

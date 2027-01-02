@@ -1,10 +1,12 @@
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { FolderOpen, Plus } from 'lucide-react'
 import type { AppGroup, RuleCondition } from '../../../shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { HoldToDeleteButton } from '../../components/ui/hold-to-delete-button'
 import { Input } from '../../components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { Switch } from '../../components/ui/switch'
+import { AppPickerDialog } from './app-picker-dialog'
 
 interface Props {
   conditions: RuleCondition[]
@@ -24,6 +26,7 @@ const conditionTypes: Array<{ type: RuleCondition['type']; label: string }> = [
 ]
 
 export function ConditionsEditor({ conditions, onChange, appGroups, combination = 'all' }: Props): JSX.Element {
+  const [pickerIndex, setPickerIndex] = useState<number | null>(null)
   const update = (index: number, condition: RuleCondition): void => onChange(conditions.map((item, i) => i === index ? condition : item))
   const remove = (index: number): void => onChange(conditions.filter((_, i) => i !== index))
 
@@ -44,16 +47,33 @@ export function ConditionsEditor({ conditions, onChange, appGroups, combination 
             <SelectTrigger aria-label={`Condition ${index + 1} type`}><SelectValue /></SelectTrigger>
             <SelectContent>{conditionTypes.map((item) => <SelectItem key={item.type} value={item.type}>{item.label}</SelectItem>)}</SelectContent>
           </Select>
-          <ConditionFields condition={condition} appGroups={appGroups} onChange={(value) => update(index, value)} />
+          <ConditionFields condition={condition} appGroups={appGroups} onPickApp={() => setPickerIndex(index)} onChange={(value) => update(index, value)} />
           <HoldToDeleteButton aria-label={`Remove condition ${index + 1}`} onDelete={() => remove(index)} />
         </div>
       ))}
       {conditions.length === 0 && <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">No conditions. Triggers can run at any time.</p>}
+      <AppPickerDialog
+        open={pickerIndex !== null}
+        title="Choose an app for condition"
+        onOpenChange={(open) => { if (!open) setPickerIndex(null) }}
+        onPick={(picked) => {
+          if (pickerIndex !== null) {
+            const current = conditions[pickerIndex]
+            if (current?.type === 'appRunning') {
+              const nextApp = picked.appId
+                ? { mode: 'appId' as const, pattern: picked.appId }
+                : { mode: 'name' as const, pattern: picked.path ? picked.path.replace(/^.*[\\/]/, '') : picked.name }
+              update(pickerIndex, { ...current, app: nextApp })
+            }
+          }
+          setPickerIndex(null)
+        }}
+      />
     </section>
   )
 }
 
-function ConditionFields({ condition, appGroups, onChange }: { condition: RuleCondition; appGroups: AppGroup[]; onChange: (value: RuleCondition) => void }): JSX.Element {
+function ConditionFields({ condition, appGroups, onPickApp, onChange }: { condition: RuleCondition; appGroups: AppGroup[]; onPickApp: () => void; onChange: (value: RuleCondition) => void }): JSX.Element {
   switch (condition.type) {
     case 'acPower':
       return <label className="flex items-center gap-2 text-sm"><Switch checked={condition.connected} onCheckedChange={(connected) => onChange({ ...condition, connected })} />Require AC power</label>
@@ -92,7 +112,7 @@ function ConditionFields({ condition, appGroups, onChange }: { condition: RuleCo
         {condition.app.mode === 'group' ? <Select value={condition.app.pattern} onValueChange={(pattern) => onChange({ ...condition, app: { ...condition.app, pattern } })}>
           <SelectTrigger className="min-w-36 flex-1" aria-label="App condition group"><SelectValue placeholder="Choose a group" /></SelectTrigger>
           <SelectContent>{appGroups.map((group) => <SelectItem key={group.id} value={group.id}>{group.name}</SelectItem>)}</SelectContent>
-        </Select> : <Input className="min-w-36 flex-1" value={condition.app.pattern} placeholder={condition.app.mode === 'appId' ? 'PackageFamilyName!AppId' : 'editor.exe'} aria-label="App condition pattern" onChange={(event) => onChange({ ...condition, app: { ...condition.app, pattern: event.target.value } })} />}
+        </Select> : <div className="flex min-w-44 flex-1 gap-1.5"><Input className="min-w-0 flex-1" value={condition.app.pattern} placeholder={condition.app.mode === 'appId' ? 'PackageFamilyName!AppId' : 'editor.exe'} aria-label="App condition pattern" onChange={(event) => onChange({ ...condition, app: { ...condition.app, pattern: event.target.value } })} /><Button type="button" variant="outline" size="icon" aria-label="Choose app for condition" title="Choose app" onClick={onPickApp}><FolderOpen className="h-4 w-4" aria-hidden /></Button></div>}
         <label className="flex items-center gap-2 text-sm"><Switch checked={condition.running} onCheckedChange={(running) => onChange({ ...condition, running })} />Must be running</label>
       </div>
     case 'modeActive':

@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+import { APP_ID } from '../../shared/constants/app'
 import type { RuleRow } from '../../shared/types/domain'
 
 export type RuleShortcutTarget = 'desktop' | 'startMenu'
@@ -8,6 +9,9 @@ export interface ShortcutDetails {
   target: string
   args: string
   description: string
+  icon: string
+  iconIndex: number
+  appUserModelId: string
 }
 
 export type ShortcutWriter = (shortcutPath: string, operation: 'create', details: ShortcutDetails) => boolean
@@ -32,7 +36,10 @@ export function createRuleShortcut(options: {
     target: executablePath,
     // IDs are UUIDs, so this argument vector contains no user-controlled shell text.
     args: `run --id ${rule.id}`,
-    description: `Run the Relay rule: ${rule.name}`
+    description: `Run the Relay rule: ${rule.name}`,
+    icon: executablePath,
+    iconIndex: 0,
+    appUserModelId: APP_ID
   })
   if (!success) throw new Error('Windows could not create the shortcut')
   return shortcutPath
