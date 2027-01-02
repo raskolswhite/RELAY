@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, BatteryCharging, CheckCircle2, ChevronDown, Clock, Layers, Plug, Shield, ShieldCheck, Wifi } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, BatteryCharging, CheckCircle2, ChevronDown, Clock, Layers, Plug, Shield, ShieldCheck, Wifi } from 'lucide-react'
+import { GuardedStepButton } from '../../components/guarded-step-button'
 import type { AppGroup, RuleCondition } from '@shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
@@ -13,6 +14,10 @@ interface StepGuardsProps {
   setState: React.Dispatch<React.SetStateAction<BuilderState>>
   appGroups: AppGroup[]
   batteryAvailable: boolean
+  blockedReason: string | null
+  blockedNotice: string | null
+  shakeKey: number
+  onBlockedClick: (reason: string) => void
   onBack: () => void
   onNext: () => void
   onSkipToReview: () => void
@@ -30,12 +35,17 @@ export function StepGuards({
   setState,
   appGroups,
   batteryAvailable,
+  blockedReason,
+  blockedNotice,
+  shakeKey,
+  onBlockedClick,
   onBack,
   onNext,
   onSkipToReview
 }: StepGuardsProps): JSX.Element {
   const [useGuards, setUseGuards] = useState(state.conditions.length > 0)
   const [multiTriggerOpen, setMultiTriggerOpen] = useState(state.additionalTriggers.length > 0)
+  const ready = blockedReason === null
 
   const addQuickGuard = (condition: RuleCondition): void => {
     setUseGuards(true)
@@ -166,27 +176,57 @@ export function StepGuards({
       </Card>
 
       {/* Step Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3 transition-colors duration-150',
+          blockedNotice && !ready && 'border-destructive/60 bg-destructive/10'
+        )}
+      >
         <Button type="button" variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden /> Back
         </Button>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4 text-success" aria-hidden />
-          <span>
-            {state.conditions.length === 0 && state.additionalTriggers.length === 0
-              ? 'No extra guards — ready whenever triggered'
-              : `${state.conditions.length} condition(s), ${state.additionalTriggers.length} extra trigger(s)`}
-          </span>
+        <div className="flex items-center gap-2 text-xs" role={blockedNotice && !ready ? 'alert' : undefined}>
+          {blockedNotice && !ready ? (
+            <>
+              <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+              <span className="font-medium text-destructive">{blockedNotice}</span>
+            </>
+          ) : !ready ? (
+            <span className="text-muted-foreground">{blockedReason}</span>
+          ) : (
+            <>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
+              <span className="text-muted-foreground">
+                {state.conditions.length === 0 && state.additionalTriggers.length === 0
+                  ? 'No extra guards — ready whenever triggered'
+                  : `${state.conditions.length} condition(s), ${state.additionalTriggers.length} extra trigger(s)`}
+              </span>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onSkipToReview}>
+          <GuardedStepButton
+            variant="ghost"
+            size="sm"
+            ready={ready}
+            blockedReason={blockedReason}
+            shakeKey={shakeKey}
+            onBlockedClick={onBlockedClick}
+            onProceed={onSkipToReview}
+          >
             Skip to Review
-          </Button>
-          <Button type="button" onClick={onNext}>
+          </GuardedStepButton>
+          <GuardedStepButton
+            ready={ready}
+            blockedReason={blockedReason}
+            shakeKey={shakeKey}
+            onBlockedClick={onBlockedClick}
+            onProceed={onNext}
+          >
             Next: Options <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-          </Button>
+          </GuardedStepButton>
         </div>
       </div>
     </div>

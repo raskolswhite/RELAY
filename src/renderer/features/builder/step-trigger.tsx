@@ -1,18 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import {
-  AppWindow,
-  ArrowRight,
-  BatteryCharging,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  FolderSync,
-  LogOut,
-  Puzzle,
-  SlidersHorizontal,
-  Wifi
-} from 'lucide-react'
+import { AlertCircle, AppWindow, ArrowRight, BatteryCharging, CheckCircle2, ChevronDown, Clock, FolderSync, LogOut, Puzzle, SlidersHorizontal, Wifi } from 'lucide-react'
+import { GuardedStepButton } from '../../components/guarded-step-button'
 import type { AppGroup, RuleTrigger, SystemEventName } from '@shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
@@ -26,13 +15,17 @@ import { AppSlotControl } from './app-slot-control'
 import { BatteryTriggerEditor } from './battery-trigger-editor'
 import { FileEventFields, SystemEventFields } from './additional-triggers-editor'
 import { PluginTriggerFields } from './plugin-fields'
-import { defaultBatteryTrigger, isTriggerReady, triggerLabel, type BuilderState } from './rule-builder-types'
+import { defaultBatteryTrigger, triggerLabel, type BuilderState } from './rule-builder-types'
 
 interface StepTriggerProps {
   state: BuilderState
   setState: React.Dispatch<React.SetStateAction<BuilderState>>
   appGroups: AppGroup[]
   batteryAvailable: boolean
+  blockedReason: string | null
+  blockedNotice: string | null
+  shakeKey: number
+  onBlockedClick: (reason: string) => void
   onPickTriggerApp: () => void
   onNext: () => void
 }
@@ -68,13 +61,17 @@ export function StepTrigger({
   setState,
   appGroups,
   batteryAvailable,
+  blockedReason,
+  blockedNotice,
+  shakeKey,
+  onBlockedClick,
   onPickTriggerApp,
   onNext
 }: StepTriggerProps): JSX.Element {
   const reduceMotion = useReducedMotionPref()
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const isAppTrigger = state.trigger.type === 'appOpens' || state.trigger.type === 'appCloses'
-  const ready = isTriggerReady(state.trigger)
+  const ready = blockedReason === null
 
   const visibleTriggerCards = TRIGGER_CARDS.filter(
     (item) => item.type !== 'battery' || batteryAvailable || state.trigger.type === 'battery'
@@ -396,22 +393,36 @@ export function StepTrigger({
       </Card>
 
       {/* Step Feedback + Next */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3">
-        <div className="flex items-center gap-2 text-xs">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3 transition-colors duration-150',
+          blockedNotice && !ready && 'border-destructive/60 bg-destructive/10'
+        )}
+      >
+        <div className="flex items-center gap-2 text-xs" role={blockedNotice && !ready ? 'alert' : undefined}>
           {ready ? (
             <>
-              <CheckCircle2 className="h-4 w-4 text-success" aria-hidden />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
               <span className="font-medium text-foreground">Trigger ready: {triggerLabel(state.trigger)}</span>
             </>
+          ) : blockedNotice ? (
+            <>
+              <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+              <span className="font-medium text-destructive">{blockedNotice}</span>
+            </>
           ) : (
-            <span className="text-muted-foreground">
-              {isAppTrigger ? 'Pick an app above to complete this step.' : 'Enter a folder path to watch above.'}
-            </span>
+            <span className="text-muted-foreground">{blockedReason}</span>
           )}
         </div>
-        <Button type="button" onClick={onNext}>
+        <GuardedStepButton
+          ready={ready}
+          blockedReason={blockedReason}
+          shakeKey={shakeKey}
+          onBlockedClick={onBlockedClick}
+          onProceed={onNext}
+        >
           Next: Choose actions <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-        </Button>
+        </GuardedStepButton>
       </div>
     </div>
   )

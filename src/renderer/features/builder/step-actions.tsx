@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import {
+  AlertCircle,
   AppWindow,
   ArrowLeft,
   ArrowRight,
@@ -19,6 +20,7 @@ import {
   Terminal,
   XCircle
 } from 'lucide-react'
+import { GuardedStepButton } from '../../components/guarded-step-button'
 import type { AppGroup, RuleAction } from '@shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
@@ -33,6 +35,10 @@ interface StepActionsProps {
   setState: React.Dispatch<React.SetStateAction<BuilderState>>
   appGroups: AppGroup[]
   appIconPaths?: Record<string, string>
+  blockedReason: string | null
+  blockedNotice: string | null
+  shakeKey: number
+  onBlockedClick: (reason: string) => void
   onAddAppAction: (kind: 'startApp' | 'closeApp') => void
   onPickApp: (group: ActionGroup, index: number, kind: 'startApp' | 'closeApp') => void
   onPickProgram: (group: ActionGroup, index: number | null) => void
@@ -138,6 +144,10 @@ export function StepActions({
   setState,
   appGroups,
   appIconPaths = {},
+  blockedReason,
+  blockedNotice,
+  shakeKey,
+  onBlockedClick,
   onAddAppAction,
   onPickApp,
   onPickProgram,
@@ -146,6 +156,7 @@ export function StepActions({
   onNext,
   onSkipToReview
 }: StepActionsProps): JSX.Element {
+  const ready = blockedReason === null
   const reduceMotion = useReducedMotionPref()
   const [pickerExpanded, setPickerExpanded] = useState(state.actions.length === 0)
   const [showMoreTypes, setShowMoreTypes] = useState(false)
@@ -310,20 +321,48 @@ export function StepActions({
       )}
 
       {/* Step Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3 transition-colors duration-150',
+          blockedNotice && !ready && 'border-destructive/60 bg-destructive/10'
+        )}
+      >
         <Button type="button" variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden /> Back
         </Button>
 
+        <div className="min-w-0 flex-1 text-center text-xs" role={blockedNotice && !ready ? 'alert' : undefined}>
+          {blockedNotice && !ready ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-destructive">
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{blockedNotice}</span>
+            </span>
+          ) : !ready ? (
+            <span className="text-muted-foreground">{blockedReason}</span>
+          ) : null}
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          {state.actions.length > 0 && (
-            <Button type="button" variant="ghost" size="sm" onClick={onSkipToReview}>
-              Skip extras → Review
-            </Button>
-          )}
-          <Button type="button" disabled={state.actions.length === 0} onClick={onNext}>
+          <GuardedStepButton
+            variant="ghost"
+            size="sm"
+            ready={ready}
+            blockedReason={blockedReason}
+            shakeKey={shakeKey}
+            onBlockedClick={onBlockedClick}
+            onProceed={onSkipToReview}
+          >
+            Skip extras → Review
+          </GuardedStepButton>
+          <GuardedStepButton
+            ready={ready}
+            blockedReason={blockedReason}
+            shakeKey={shakeKey}
+            onBlockedClick={onBlockedClick}
+            onProceed={onNext}
+          >
             Next: Optional guards <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-          </Button>
+          </GuardedStepButton>
         </div>
       </div>
     </div>

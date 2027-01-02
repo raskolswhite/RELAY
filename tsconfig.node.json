@@ -26,5 +26,8 @@
     "src/renderer/lib/command-search.ts",
     "tests/harness/**/*",
     "tests/unit/**/*"
+  ],
+  "exclude": [
+    "tests/unit/renderer/**/*"
   ]
 }

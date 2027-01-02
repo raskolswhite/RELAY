@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Bell, CheckCircle2, Keyboard, Palette, RotateCcw, Settings2, ShieldCheck, Zap } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Bell, CheckCircle2, Keyboard, Palette, RotateCcw, Settings2, ShieldCheck, Zap } from 'lucide-react'
+import { GuardedStepButton } from '../../components/guarded-step-button'
 import type { AppGroup, RuleFolder } from '@shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
@@ -24,6 +25,10 @@ interface StepPolishProps {
   ruleFolders: RuleFolder[]
   existingHotkeys: Array<{ name: string; hotkey: string }>
   hasErrors: boolean
+  blockedReason: string | null
+  blockedNotice: string | null
+  shakeKey: number
+  onBlockedClick: (reason: string) => void
   onPickApp: (group: ActionGroup, index: number, kind: 'startApp' | 'closeApp') => void
   onPickProgram: (group: ActionGroup, index: number | null) => void
   onConfirmForce: (group: ActionGroup, index: number) => void
@@ -53,6 +58,10 @@ export function StepPolish({
   ruleFolders,
   existingHotkeys,
   hasErrors,
+  blockedReason,
+  blockedNotice,
+  shakeKey,
+  onBlockedClick,
   onPickApp,
   onPickProgram,
   onConfirmForce,
@@ -63,6 +72,7 @@ export function StepPolish({
   const [tab, setTab] = useState<PolishTab>('behavior')
   const [hotkeyRecorderOpen, setHotkeyRecorderOpen] = useState(false)
   const isAppOpens = state.trigger.type === 'appOpens'
+  const ready = blockedReason === null
 
   const tabs: Array<{ id: PolishTab; label: string; icon: typeof Zap; activeDot: boolean }> = [
     {
@@ -431,19 +441,41 @@ export function StepPolish({
       />
 
       {/* Step Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/80 px-4 py-3 transition-colors duration-150',
+          blockedNotice && !ready && 'border-destructive/60 bg-destructive/10'
+        )}
+      >
         <Button type="button" variant="outline" onClick={onBack}>
           <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden /> Back
         </Button>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4 text-success" aria-hidden />
-          <span>{state.approvalMode === 'ask' ? 'Asks before running' : 'Runs automatically'}{state.hotkey ? ` · ${state.hotkey}` : ''}</span>
+        <div className="flex items-center gap-2 text-xs" role={blockedNotice && !ready ? 'alert' : undefined}>
+          {blockedNotice && !ready ? (
+            <>
+              <AlertCircle className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+              <span className="font-medium text-destructive">{blockedNotice}</span>
+            </>
+          ) : !ready ? (
+            <span className="text-muted-foreground">{blockedReason}</span>
+          ) : (
+            <>
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />
+              <span className="text-muted-foreground">{state.approvalMode === 'ask' ? 'Asks before running' : 'Runs automatically'}{state.hotkey ? ` · ${state.hotkey}` : ''}</span>
+            </>
+          )}
         </div>
 
-        <Button type="button" onClick={onNext}>
+        <GuardedStepButton
+          ready={ready}
+          blockedReason={blockedReason}
+          shakeKey={shakeKey}
+          onBlockedClick={onBlockedClick}
+          onProceed={onNext}
+        >
           Next: Review & save <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
-        </Button>
+        </GuardedStepButton>
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Search } from 'lucide-react'
+import { AlertCircle, Check, Search } from 'lucide-react'
+import { GuardedStepButton } from '../../components/guarded-step-button'
 import type { AppGroup, ModeRow, RuleRow, TemplateRequirementStatus } from '../../../shared/types/domain'
 import type { ModePreview, RulePreview, RulePreviewInput } from '../../../shared/ipc/contract'
 import { BUILT_IN_TEMPLATES, createBuiltInActivation, type BuiltInActivation, type BuiltInTemplate, type TemplateValues } from '../../../shared/registries/builtin-templates'
@@ -33,6 +34,8 @@ export function BuiltInTemplateGallery(): JSX.Element {
   const [busy, setBusy] = useState(false)
   const [appPickerSlot, setAppPickerSlot] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
+  const [stepBlockedNotice, setStepBlockedNotice] = useState<string | null>(null)
+  const [stepShakeKey, setStepShakeKey] = useState(0)
 
   const filtered = useMemo(() => BUILT_IN_TEMPLATES.filter((template) =>
     (category === 'All' || template.category === category) &&
@@ -63,9 +66,54 @@ export function BuiltInTemplateGallery(): JSX.Element {
   const openWizard = (template: BuiltInTemplate): void => {
     setSelected(template)
     setStep(0)
+    setStepBlockedNotice(null)
     setValues(Object.fromEntries(template.slots.map((slot) => [slot.id, slot.defaultValue ?? (slot.type === 'number' ? 1 : '')])))
     setEnabledChoices(template.choices.filter((choice) => choice.enabled).map((choice) => choice.id))
     setApprovalMode('ask')
+  }
+
+  const templateStepValidation = useMemo((): { valid: boolean; reason: string | null } => {
+    if (!selected) return { valid: true, reason: null }
+    if (step === 0) {
+      for (const slot of selected.slots) {
+        if (!slot.required) continue
+        const raw = values[slot.id]
+        if (slot.type === 'number') {
+          if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 1) {
+            return { valid: false, reason: `Enter a valid number for "${slot.label}" before continuing.` }
+          }
+        } else if (!String(raw ?? '').trim()) {
+          return {
+            valid: false,
+            reason: slot.type === 'app'
+              ? `Choose an app for "${slot.label}" before continuing.`
+              : `Fill in "${slot.label}" before continuing.`
+          }
+        }
+      }
+      return { valid: true, reason: null }
+    }
+    if (step === 1 && selected.choices.length > 0 && enabledChoices.length === 0) {
+      return { valid: false, reason: 'Select at least one action before continuing.' }
+    }
+    if (step === 2 && selected.requirements.length > 0 && !requirements[selected.id]?.available) {
+      return {
+        valid: false,
+        reason: Object.values(requirements[selected.id]?.reasons ?? {})[0] ?? 'A required capability is unavailable on this PC.'
+      }
+    }
+    return { valid: true, reason: null }
+  }, [selected, step, values, enabledChoices, requirements])
+
+  useEffect(() => {
+    if (templateStepValidation.valid && stepBlockedNotice) {
+      setStepBlockedNotice(null)
+    }
+  }, [templateStepValidation.valid, stepBlockedNotice])
+
+  const handleTemplateBlocked = (reason: string): void => {
+    setStepBlockedNotice(reason)
+    setStepShakeKey((count) => count + 1)
   }
 
   const setSlot = (slotId: string, value: string | number): void => setValues((current) => ({ ...current, [slotId]: value }))
@@ -193,9 +241,38 @@ export function BuiltInTemplateGallery(): JSX.Element {
               {selected.target === 'rule' ? <div className="grid gap-2"><label className="text-sm font-medium">When the rule fires</label><Select value={approvalMode} onValueChange={(value) => setApprovalMode(value as 'ask' | 'automatic')}><SelectTrigger aria-label="Rule approval mode"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ask">Ask first (recommended)</SelectItem><SelectItem value="automatic">Run automatically</SelectItem></SelectContent></Select><p className="text-xs text-muted-foreground">The rule is enabled after activation. Ask First is selected by default.</p></div> : <p className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">Relay applies this mode now and records reversible state. It appears in the tray and dashboard while active.</p>}
               {selected.requirements.length > 0 && <div className={`rounded-lg border p-3 text-sm ${requirements[selected.id]?.available ? 'text-success' : 'text-destructive'}`}>{requirements[selected.id]?.available ? 'All template requirements are available.' : Object.values(requirements[selected.id]?.reasons ?? {})[0] ?? 'Checking template requirements…'}</div>}
             </div>}
-            <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+            {stepBlockedNotice && !templateStepValidation.valid && (
+              <p role="alert" className="mt-3 flex items-center gap-2 rounded-lg border border-destructive/60 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{stepBlockedNotice}</span>
+              </p>
+            )}
+            <DialogFooter className="mt-4 flex-col gap-2 sm:flex-row sm:justify-between">
               <Button type="button" variant="outline" onClick={() => void requestPreview()}>Preview</Button>
-              <div className="flex gap-2">{step > 0 && <Button type="button" variant="ghost" onClick={() => setStep((current) => current - 1)}>Back</Button>}{step < 2 ? <Button type="button" onClick={() => setStep((current) => current + 1)}>Continue</Button> : <Button type="button" disabled={busy || !requirements[selected.id]?.available && selected.requirements.length > 0} onClick={() => void activate()}>{busy ? 'Activating…' : 'Activate template'}</Button>}</div>
+              <div className="flex gap-2">
+                {step > 0 && <Button type="button" variant="ghost" onClick={() => { setStepBlockedNotice(null); setStep((current) => current - 1) }}>Back</Button>}
+                {step < 2 ? (
+                  <GuardedStepButton
+                    ready={templateStepValidation.valid}
+                    blockedReason={templateStepValidation.reason}
+                    shakeKey={stepShakeKey}
+                    onBlockedClick={handleTemplateBlocked}
+                    onProceed={() => { setStepBlockedNotice(null); setStep((current) => current + 1) }}
+                  >
+                    Continue
+                  </GuardedStepButton>
+                ) : (
+                  <GuardedStepButton
+                    ready={!busy && templateStepValidation.valid}
+                    blockedReason={busy ? 'Activating template…' : templateStepValidation.reason}
+                    shakeKey={stepShakeKey}
+                    onBlockedClick={handleTemplateBlocked}
+                    onProceed={() => void activate()}
+                  >
+                    {busy ? 'Activating…' : 'Activate template'}
+                  </GuardedStepButton>
+                )}
+              </div>
             </DialogFooter>
             </>}
           </LiquidScroll>

@@ -14,6 +14,7 @@ import {
   type BuilderState,
   type WizardStepId
 } from './rule-builder-types'
+import { validateCanNavigateToStep } from './step-validation'
 
 interface RuleWizardHeaderProps {
   state: BuilderState
@@ -179,19 +180,28 @@ export function RuleWizardHeader({
         {WIZARD_STEPS.map((step) => {
           const isActive = step.id === activeStep
           const done = stepDone(step.id)
+          const navCheck = validateCanNavigateToStep(activeStep, step.id, state)
+          const locked = !isActive && !navCheck.valid
           return (
             <button
               key={step.id}
               type="button"
               onClick={() => onStepChange(step.id)}
               aria-current={isActive ? 'step' : undefined}
+              aria-disabled={locked || undefined}
+              title={locked && navCheck.reason ? navCheck.reason : undefined}
               className={cn(
-                'group flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]',
+                'group flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                locked
+                  ? 'cursor-not-allowed border-border/60 bg-muted/20 text-muted-foreground/60 opacity-60'
+                  : 'active:scale-[0.98]',
                 isActive
                   ? 'border-primary bg-primary/12 text-foreground shadow-sm ring-1 ring-primary/30'
-                  : done
+                  : done && !locked
                     ? 'border-success/35 bg-card text-foreground hover:border-success/60 hover:bg-success/5'
-                    : 'border-border bg-card/70 text-muted-foreground hover:border-foreground/25 hover:text-foreground'
+                    : !locked
+                      ? 'border-border bg-card/70 text-muted-foreground hover:border-foreground/25 hover:text-foreground'
+                      : ''
               )}
             >
               <span

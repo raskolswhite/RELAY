@@ -29,6 +29,7 @@ import { StepActions } from './step-actions'
 import { StepGuards } from './step-guards'
 import { StepPolish } from './step-polish'
 import { StepReview } from './step-review'
+import { validateCanNavigateToStep, validateWizardStep } from './step-validation'
 
 function toRulePayload(state: BuilderState, name: string, enabled: boolean) {
   return {
@@ -77,6 +78,8 @@ export function RuleBuilder(): JSX.Element {
   const [review, setReview] = useState<{ mode: 'preview' | 'confirm'; preview: RulePreview } | null>(null)
   const [runBusy, setRunBusy] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null)
+  const [blockedShakeKey, setBlockedShakeKey] = useState(0)
   const [history, setHistory] = useState<RuleHistoryEntry[]>([])
   const [existingHotkeys, setExistingHotkeys] = useState<Array<{ name: string; hotkey: string }>>([])
 
@@ -145,12 +148,37 @@ export function RuleBuilder(): JSX.Element {
   const suggestedName = autoName(state)
   const currentStepMeta = WIZARD_STEPS.find((step) => step.id === activeStep) ?? WIZARD_STEPS[0]
 
+  const currentStepValidation = useMemo(() => validateWizardStep(activeStep, state), [activeStep, state])
+
+  useEffect(() => {
+    if (currentStepValidation.valid && blockedNotice) {
+      setBlockedNotice(null)
+    }
+  }, [currentStepValidation.valid, blockedNotice])
+
+  const triggerBlockedFeedback = (reason: string): void => {
+    setBlockedNotice(reason)
+    setBlockedShakeKey((count) => count + 1)
+  }
+
   const goToStep = (nextStep: WizardStepId): void => {
     if (nextStep === activeStep) return
+    const check = validateCanNavigateToStep(activeStep, nextStep, state)
+    if (!check.valid) {
+      if (check.blockingStep && check.blockingStep !== activeStep) {
+        const currentIndex = WIZARD_STEPS.findIndex((s) => s.id === activeStep)
+        const blockIndex = WIZARD_STEPS.findIndex((s) => s.id === check.blockingStep)
+        setStepDirection(blockIndex >= currentIndex ? 1 : -1)
+        setActiveStep(check.blockingStep)
+      }
+      triggerBlockedFeedback(check.reason ?? 'Complete the required step before continuing.')
+      return
+    }
     const currentIndex = WIZARD_STEPS.findIndex((s) => s.id === activeStep)
     const nextIndex = WIZARD_STEPS.findIndex((s) => s.id === nextStep)
     setStepDirection(nextIndex >= currentIndex ? 1 : -1)
     setVisitedSteps((prev) => new Set([...prev, activeStep, nextStep]))
+    setBlockedNotice(null)
     setActiveStep(nextStep)
   }
 
@@ -389,6 +417,10 @@ export function RuleBuilder(): JSX.Element {
                 setState={setState}
                 appGroups={appGroups}
                 batteryAvailable={batteryAvailable}
+                blockedReason={currentStepValidation.reason}
+                blockedNotice={blockedNotice}
+                shakeKey={blockedShakeKey}
+                onBlockedClick={triggerBlockedFeedback}
                 onPickTriggerApp={() => { setPickerTarget('trigger'); setPickerIndex(null); setPickerOpen(true) }}
                 onNext={() => goToStep('actions')}
               />
@@ -400,6 +432,10 @@ export function RuleBuilder(): JSX.Element {
                 setState={setState}
                 appGroups={appGroups}
                 appIconPaths={appIconPaths}
+                blockedReason={currentStepValidation.reason}
+                blockedNotice={blockedNotice}
+                shakeKey={blockedShakeKey}
+                onBlockedClick={triggerBlockedFeedback}
                 onAddAppAction={addAppAction}
                 onPickApp={requestAppPick}
                 onPickProgram={(group, index) => void pickProgram(group, index)}
@@ -416,6 +452,10 @@ export function RuleBuilder(): JSX.Element {
                 setState={setState}
                 appGroups={appGroups}
                 batteryAvailable={batteryAvailable}
+                blockedReason={currentStepValidation.reason}
+                blockedNotice={blockedNotice}
+                shakeKey={blockedShakeKey}
+                onBlockedClick={triggerBlockedFeedback}
                 onBack={() => goToStep('actions')}
                 onNext={() => goToStep('polish')}
                 onSkipToReview={() => goToStep('review')}
@@ -432,6 +472,10 @@ export function RuleBuilder(): JSX.Element {
                 ruleFolders={ruleFolders}
                 existingHotkeys={existingHotkeys}
                 hasErrors={errors.length > 0}
+                blockedReason={currentStepValidation.reason}
+                blockedNotice={blockedNotice}
+                shakeKey={blockedShakeKey}
+                onBlockedClick={triggerBlockedFeedback}
                 onPickApp={requestAppPick}
                 onPickProgram={(group, index) => void pickProgram(group, index)}
                 onConfirmForce={(group, index) => setForceConfirm({ group, index })}
