@@ -75,6 +75,7 @@ export const IPC = {
   APPS_INSTALLED: 'apps:installed',
   APPS_BROWSE: 'apps:browse',
   PROGRAM_PICK: 'programs:pick',
+  FOLDER_PICK: 'folders:pick',
   APP_ICON: 'apps:icon',
   // Dialog / window
   SHOW_ERROR: 'dialog:showError',
@@ -221,6 +222,7 @@ export interface WindowApi {
   appsInstalled: () => Promise<IpcResult<AppListItem[]>>
   appsBrowse: () => Promise<IpcResult<AppListItem | null>>
   programPick: () => Promise<IpcResult<string | null>>
+  folderPick: () => Promise<IpcResult<string | null>>
   getPathForFile: (file: File) => string
   appIcon: (path: string, size: number) => Promise<IpcResult<string | null>>
   showError: (title: string, body: string) => Promise<IpcResult<void>>

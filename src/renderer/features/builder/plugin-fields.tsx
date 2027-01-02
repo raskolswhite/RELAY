@@ -49,11 +49,10 @@ export function PluginTriggerFields({
   if (triggerPlugins.length === 0) {
     return (
       <div className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-        No installed plug-ins declare custom triggers yet.{' '}
+        No plug-in events yet. Install or enable a plug-in that adds one.{' '}
         <Link to="/plugins" className="font-medium text-primary underline underline-offset-2">
-          Add a plug-in
-        </Link>{' '}
-        to connect one here.
+          Open Plug-ins
+        </Link>
       </div>
     )
   }

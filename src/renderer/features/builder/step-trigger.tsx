@@ -56,6 +56,51 @@ const QUICK_SYSTEM_EVENTS: Array<{ event: SystemEventName; label: string }> = [
   { event: 'monitorConnected', label: 'Monitor connects' }
 ]
 
+const TRIGGER_STEP_COPY: Record<RuleTrigger['type'], { heading: string; cardTitle: string; cardText: string; footer: string }> = {
+  appOpens: {
+    heading: '2. Which app opening should start this rule?',
+    cardTitle: 'Choose an app to watch…',
+    cardText: 'Pick a running or installed app, or browse for an .exe file.',
+    footer: 'Pick an app above to complete this step.'
+  },
+  appCloses: {
+    heading: '2. Which app closing should start this rule?',
+    cardTitle: 'Choose an app to watch for exit…',
+    cardText: 'Pick a running or installed app, or browse for an .exe file.',
+    footer: 'Pick an app above to complete this step.'
+  },
+  time: {
+    heading: '2. When should this rule run?',
+    cardTitle: 'Set a schedule…',
+    cardText: 'Once, daily, weekly, monthly, interval, sunrise, or sunset.',
+    footer: 'Set a schedule above to complete this step.'
+  },
+  battery: {
+    heading: '2. What power change should start this rule?',
+    cardTitle: 'Choose a battery condition…',
+    cardText: 'React to the charger or a battery level.',
+    footer: 'Choose a battery condition to complete this step.'
+  },
+  systemEvent: {
+    heading: '2. Which system event should Relay listen for?',
+    cardTitle: 'Choose a system event…',
+    cardText: 'Wi-Fi, USB, lock, sleep, idle, sign-in, or monitor.',
+    footer: 'Choose an event above to complete this step.'
+  },
+  fileEvent: {
+    heading: '2. Which file or folder should Relay watch?',
+    cardTitle: 'Choose a file or folder…',
+    cardText: 'Browse to it, then pick which changes start the rule.',
+    footer: 'Choose a location above to complete this step.'
+  },
+  pluginEvent: {
+    heading: '2. Which plug-in event should start this rule?',
+    cardTitle: 'Choose a plug-in event…',
+    cardText: 'Pick from the events your installed plug-ins provide.',
+    footer: 'Choose a plug-in event to complete this step.'
+  }
+}
+
 export function StepTrigger({
   state,
   setState,
@@ -72,6 +117,7 @@ export function StepTrigger({
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const isAppTrigger = state.trigger.type === 'appOpens' || state.trigger.type === 'appCloses'
   const ready = blockedReason === null
+  const copy = TRIGGER_STEP_COPY[state.trigger.type]
 
   const visibleTriggerCards = TRIGGER_CARDS.filter(
     (item) => item.type !== 'battery' || batteryAvailable || state.trigger.type === 'battery'
@@ -167,17 +213,12 @@ export function StepTrigger({
       {/* Choice 2: Focused Configuration for Selected Trigger */}
       <Card className="rounded-xl shadow-sm">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base tracking-tight">
-            {isAppTrigger
-              ? `2. Which app should Relay watch?`
-              : state.trigger.type === 'time'
-                ? '2. Set the schedule'
-                : state.trigger.type === 'battery'
-                  ? '2. Choose the battery level or power event'
-                  : state.trigger.type === 'systemEvent'
-                    ? '2. Pick the system event'
-                    : '2. Choose the folder to watch'}
-          </CardTitle>
+          <CardTitle className="text-base tracking-tight">{copy.heading}</CardTitle>
+          {!isAppTrigger && state.trigger.type !== 'fileEvent' && (
+            <p className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{copy.cardTitle}</span> {copy.cardText}
+            </p>
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           {isAppTrigger && (state.trigger.type === 'appOpens' || state.trigger.type === 'appCloses') && (
@@ -186,12 +227,12 @@ export function StepTrigger({
                 value={state.trigger.match?.mode === 'group' ? state.trigger.displayName || state.trigger.match.pattern : state.trigger.exePath || state.trigger.exeName}
                 iconPath={state.trigger.exePath}
                 displayName={state.trigger.displayName || (state.trigger.exeName ? state.trigger.exeName.replace(/\.exe$/i, '') : null)}
-                emptyLabel="Choose an app to watch…"
-                emptyHint="Click any running or installed app, or browse for an .exe file."
+                emptyLabel={copy.cardTitle}
+                emptyHint={copy.cardText}
                 manualLabel="Executable name"
                 manualPlaceholder="e.g. notepad.exe or chrome.exe"
                 inputAriaLabel="Watched app executable name"
-                pickAriaLabel="Choose an app to watch"
+                pickAriaLabel={copy.cardTitle}
                 onPick={onPickTriggerApp}
                 onChangeManual={(next) => setState((current) => {
                   if (current.trigger.type !== 'appOpens' && current.trigger.type !== 'appCloses') return current
@@ -411,7 +452,7 @@ export function StepTrigger({
               <span className="font-medium text-destructive">{blockedNotice}</span>
             </>
           ) : (
-            <span className="text-muted-foreground">{blockedReason}</span>
+            <span className="text-muted-foreground">{copy.footer}</span>
           )}
         </div>
         <GuardedStepButton

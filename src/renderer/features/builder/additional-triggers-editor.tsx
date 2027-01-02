@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FolderOpen, Plus } from 'lucide-react'
+import { FolderOpen, Keyboard, Plus } from 'lucide-react'
 import type { AppGroup, AppMatchMode, BatteryTrigger, FileEventTrigger, RuleTrigger, SystemEventName, SystemEventTrigger } from '../../../shared/types/domain'
 import { Button } from '../../components/ui/button'
 import { HoldToDeleteButton } from '../../components/ui/hold-to-delete-button'
@@ -177,14 +177,63 @@ export function SystemEventFields({ trigger, onChange }: { trigger: SystemEventT
 }
 
 export function FileEventFields({ trigger, onChange }: { trigger: FileEventTrigger; onChange: (trigger: FileEventTrigger) => void }): JSX.Element {
+  const [manualOpen, setManualOpen] = useState(false)
   const toggleEvent = (eventName: FileEventTrigger['events'][number], checked: boolean): void => {
     const events = checked ? [...new Set([...trigger.events, eventName])] : trigger.events.filter((item) => item !== eventName)
     onChange({ ...trigger, events: events.length ? events : [eventName] })
   }
+  const pickFolder = async (): Promise<void> => {
+    const res = await window.api.folderPick()
+    if (res.ok && res.data) onChange({ ...trigger, folderPath: res.data })
+  }
   return <div className="grid max-w-2xl gap-3 sm:grid-cols-2">
-    <label className="grid gap-1 text-xs text-muted-foreground sm:col-span-2">Folder to watch
-      <Input value={trigger.folderPath} placeholder="C:\\Users\\You\\Downloads" aria-label="Folder to watch" onChange={(event) => onChange({ ...trigger, folderPath: event.target.value })} />
-    </label>
+    <div className="space-y-2 sm:col-span-2">
+      {trigger.folderPath.trim() ? (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-muted/20 p-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-muted/60 text-muted-foreground">
+              <FolderOpen className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{trigger.folderPath.replace(/^.*[\\/]/, '') || trigger.folderPath}</p>
+              <p className="truncate text-[11px] text-muted-foreground" title={trigger.folderPath}>{trigger.folderPath}</p>
+            </div>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => void pickFolder()}>
+            <FolderOpen className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Change
+          </Button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void pickFolder()}
+          className="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-3.5 py-3 text-left transition-all duration-150 hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <FolderOpen className="h-4 w-4" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-foreground">Choose a file or folder…</span>
+            <span className="block truncate text-xs text-muted-foreground">Browse to it, then pick which changes start the rule.</span>
+          </span>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setManualOpen((open) => !open)}
+        aria-expanded={manualOpen}
+        className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Keyboard className="h-3 w-3" aria-hidden />
+        <span>{manualOpen ? 'Hide path' : 'Enter path manually'}</span>
+      </button>
+      {manualOpen && (
+        <label className="grid gap-1 text-xs text-muted-foreground">
+          Folder to watch
+          <Input value={trigger.folderPath} placeholder="C:\\Users\\You\\Downloads" aria-label="Folder to watch" onChange={(event) => onChange({ ...trigger, folderPath: event.target.value })} />
+        </label>
+      )}
+    </div>
     <label className="grid gap-1 text-xs text-muted-foreground">File name pattern
       <Input value={trigger.pattern} placeholder="*.pdf" onChange={(event) => onChange({ ...trigger, pattern: event.target.value || '*' })} />
     </label>

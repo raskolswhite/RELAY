@@ -23,4 +23,19 @@ export function registerProgramIpcHandlers(getWindow: () => Electron.BrowserWind
       return fail(error)
     }
   })
+
+  ipcMain.handle(IPC.FOLDER_PICK, async () => {
+    try {
+      const parent = getWindow()
+      const options: Electron.OpenDialogOptions = {
+        title: 'Choose a file or folder to watch',
+        properties: ['openDirectory']
+      }
+      const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
+      if (result.canceled || !result.filePaths[0]) return ok(null)
+      return ok(path.resolve(result.filePaths[0]))
+    } catch (error) {
+      return fail(error)
+    }
+  })
 }

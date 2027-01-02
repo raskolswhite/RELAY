@@ -42,7 +42,7 @@ export function validateTriggerStep(trigger: RuleTrigger, labelPrefix = ''): Ste
     }
     const exeName = trigger.exeName.trim()
     if (!exeName) {
-      return fail(`${prefix}Choose an app to watch before continuing.`)
+      return fail(`${prefix}Pick an app above to complete this step.`)
     }
     if (!EXE_NAME_REGEX.test(exeName)) {
       return fail(`${prefix}Executable name must end with .exe (for example, notepad.exe).`)
@@ -52,7 +52,7 @@ export function validateTriggerStep(trigger: RuleTrigger, labelPrefix = ''): Ste
 
   if (trigger.type === 'fileEvent') {
     if (!trigger.folderPath.trim()) {
-      return fail(`${prefix}Enter a folder path to watch before continuing.`)
+      return fail(`${prefix}Choose a location above to complete this step.`)
     }
     if (!trigger.events.length) {
       return fail(`${prefix}Select at least one file event (created, changed, or deleted).`)
@@ -77,7 +77,7 @@ export function validateTriggerStep(trigger: RuleTrigger, labelPrefix = ''): Ste
 
   if (trigger.type === 'pluginEvent') {
     if (!trigger.pluginId.trim() || !trigger.triggerId.trim()) {
-      return fail(`${prefix}Choose a plug-in and event trigger before continuing.`)
+      return fail(`${prefix}Choose a plug-in event to complete this step.`)
     }
   }
 

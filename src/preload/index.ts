@@ -67,6 +67,7 @@ const api: WindowApi = {
   appsInstalled: () => invoke(IPC.APPS_INSTALLED),
   appsBrowse: () => invoke(IPC.APPS_BROWSE),
   programPick: () => invoke(IPC.PROGRAM_PICK),
+  folderPick: () => invoke(IPC.FOLDER_PICK),
   getPathForFile: (file) => webUtils.getPathForFile(file),
   appIcon: (path, size) => invoke(IPC.APP_ICON, { path, size }),
   showError: (title, body) => invoke(IPC.SHOW_ERROR, { title, body }),
