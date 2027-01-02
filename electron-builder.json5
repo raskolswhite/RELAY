@@ -29,7 +29,8 @@
   ],
   "asarUnpack": [
     "**/node_modules/better-sqlite3/**",
-    "**/node_modules/ps-list/**"
+    "**/node_modules/ps-list/**",
+    "**/node_modules/ps-list/vendor/**"
   ],
   "win": {
     "icon": "resources/app.ico",
@@ -37,7 +38,7 @@
     "target": [
       {
         "target": "nsis",
-        "arch": ["x64"]
+        "arch": ["x64", "ia32", "arm64"]
       }
     ]
   },
@@ -53,6 +54,7 @@
     "installerHeaderIcon": "resources/app.ico",
     "uninstallDisplayName": "Relay",
     "runAfterFinish": true,
+    "artifactName": "${productName}-Setup-${version}-${arch}.${ext}",
     "include": "resources/installer.nsh"
   }
 }
